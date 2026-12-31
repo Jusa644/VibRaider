@@ -9,6 +9,8 @@ The alternatives in the table have not been tested here. The information comes f
 | Solution | Original haptics | What it needs | Drawback |
 |---|---|---|---|
 | This project | No | Nothing | It is an approximation |
+| [dualsense-bt-audio](https://github.com/Ememas07/dualsense-bt-audio) | No, it uses Windows audio | Nothing | Also an approximation. It uses the controller's speaker too |
+| [DualSense Client](https://github.com/DualSenseClient/DualSenseClient) | Yes, with its virtual controller. Without it, it uses audio | .NET 10. A driver for the virtual controller | More complete, but with more options to set up |
 | USB cable | Yes | A cable | The cable |
 | [DS5Dongle](https://github.com/awalol/DS5Dongle) | Yes | A Raspberry Pi Pico 2 W | You have to buy and flash the board |
 | [DS-HapticLink](https://github.com/SURTUR-00/DS-HapticLink), [ds5haptics](https://github.com/alvarezdanielroberto-droid/ds5haptics), [DS5 Untethered](https://github.com/Midzer00/ds5-untethered) | Yes | A virtual USB controller (usbip-win2) | They install a driver |
