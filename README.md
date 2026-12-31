@@ -1,0 +1,122 @@
+<div align="center">
+
+**English** | [Español](README.es.md)
+
+<img src="logo/portada.gif" width="560" alt="Helmeted character holding a vibrating controller">
+
+# VibRaider
+
+**Feel the game without the cable.**<br>
+Vibration for DualSense (PS5) and Xbox controllers over Bluetooth on Windows.
+
+<a href="../../releases/latest"><img src="logo/download.svg" width="340" alt="Free download"></a>
+
+[Usage](#usage) · [Compatibility](#compatibility) · [Help](#help-and-support)
+
+</div>
+
+## Why I made this
+
+While playing ARC Raiders on PC, I noticed that my DualSense only vibrated when connected by cable. Over Bluetooth there was no vibration at all. I ran into the same thing with my Xbox Series S/X controller.
+
+I couldn't find a native solution in the game, so I decided to make this tool. I'm sharing it for free, with all the code, in case you have the same problem.
+
+## What it does
+
+It listens to the Windows audio output, turns it into vibration and sends it to the controller, so you can feel shots, impacts and explosions.
+
+- **No installation:** no drivers or extra software.
+- **Leaves the game alone:** it does not access its process or simulate buttons.
+- **Private:** audio is not recorded and never leaves your PC.
+- **Adjustable:** strength, frequency, impact detail and adaptive triggers.
+
+> **These are not the game's original haptics.** They are an approximation made from audio. For the originals over Bluetooth, see the [alternatives](docs/ALTERNATIVES.md).
+
+## Usage
+
+1. Connect the controller over Bluetooth.
+2. [Download](../../releases/latest) and open `VibRaider.exe`. You can also [build it yourself](#build).
+3. Click **Test vibration** and adjust to taste. When minimized, it stays in the system tray.
+
+The program is in Spanish if Windows is in Spanish, and in English otherwise.
+
+| Control | What it does |
+|---|---|
+| Strength | Overall intensity |
+| Maximum frequency | Highest frequency that vibrates continuously |
+| Ignore quiet sounds | Raise it if the controller vibrates all the time |
+| Impact detail | Adds the sharp attack of shots and impacts (DualSense) |
+| PS5 triggers | Resistance in L2 and R2, and recoil in R2 when shooting |
+
+Recoil only happens when R2 is pressed **and** an impact is heard at the same time.
+
+> The program is not signed, so Windows may show a warning when you open it. If you prefer, review the code and build it yourself.
+
+## Compatibility
+
+| Controller | Vibration | Triggers | Status |
+|---|---|---|---|
+| DualSense over Bluetooth | Stereo haptics | Yes | Vibration tested with the previous version. Triggers **untested** on a real controller |
+| DualSense Edge over Bluetooth | Stereo haptics | Yes | **Untested** |
+| Xbox over Bluetooth | Two motors, low and high | No | **Untested** on a real controller |
+| DualSense over USB | Inactive | No | The game already uses its own haptics |
+| Xbox 360 and virtual controllers (Steam Input, ViGEm) | Inactive | No | Ignored to avoid double vibration |
+
+Requires 64-bit Windows 10 or 11.
+
+## Limitations
+
+- It listens to all PC audio, so music or voice chat can also make the controller vibrate.
+- If the game sends its own vibration to the Xbox controller or its own trigger effects, it competes with this program. Disable one of them.
+- If the program is forced to close, the triggers may stay stiff until you turn the controller off and on.
+
+## Games with anti-cheat
+
+**No one can guarantee that an anti-cheat will not flag this program.** Embark Studios has not approved it. Use it at your own risk.
+
+What it does and does not do:
+
+| | Vibration only (default) | With PS5 triggers |
+|---|---|---|
+| Accesses the game, its files or its memory | No | No |
+| Installs drivers or needs administrator rights | No | No |
+| Creates virtual controllers or simulates buttons | No | No |
+| Connects to the internet | No | No |
+| Reads what you press on the DualSense | No | Yes, to know how far R2 is pressed |
+| Can affect how you press the trigger | No | Yes, the trigger vibrates and resists |
+
+ARC Raiders [analyzes player input patterns](https://arcraiders.com/news/ensuring-fair-play), so **keep PS5 triggers off when playing online**. If you do not want to take any risk, use a cable and the game's own haptics, or ask the game's support team first.
+
+## Help and support
+
+Something not working, got an idea, or tested it with another controller or game? [Open an issue](../../issues) and tell me. It helps a lot if you include:
+
+- Your controller and whether it is connected over Bluetooth.
+- The game.
+- The first three lines shown in the program.
+
+You can also support the project with a star, by sharing it or by contributing code.
+
+## Build
+
+Run `compilar.cmd`. It uses the C# compiler included with Windows and puts the program in `build\`.
+
+Tests without a controller:
+
+```powershell
+Start-Process build\VibRaider.exe -ArgumentList '--autotest','resultado.txt' -Wait
+```
+
+Test with the controller connected (vibrates for 1 second and listens for 5):
+
+```powershell
+Start-Process build\VibRaider.exe -ArgumentList '--diagnostico','resultado.txt' -Wait
+```
+
+## Credits
+
+- [SAxense](https://github.com/egormanga/SAxense), by Sdore: Bluetooth haptics format.
+- [TriggerEffectGenerator](https://gist.github.com/Nielk1/6d54cc2c00d2201ccb8c2720ad7538db), by Nielk1: trigger effects.
+- [hid-playstation](https://github.com/torvalds/linux/blob/master/drivers/hid/hid-playstation.c), from Linux: report structure.
+
+Unofficial project, not affiliated with Sony, Microsoft or Embark Studios. [MIT](LICENSE) license.

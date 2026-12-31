@@ -1,0 +1,120 @@
+<div align="center">
+
+[English](README.md) | **Español**
+
+<img src="logo/portada.gif" width="560" alt="Personaje con casco sujetando un mando que vibra">
+
+# VibRaider
+
+**Siente el juego también sin cable.**<br>
+Vibración para DualSense (PS5) y Xbox por Bluetooth en Windows.
+
+<a href="../../releases/latest"><img src="logo/descargar.svg" width="340" alt="Descargar gratis"></a>
+
+[Cómo se usa](#uso) · [Compatibilidad](#compatibilidad) · [Ayuda](#ayuda-y-apoyo)
+
+</div>
+
+## Por qué creé esta herramienta
+
+Jugando a ARC Raiders en PC me di cuenta de que la vibración del DualSense solo me funcionaba con el mando conectado por cable. Por Bluetooth no vibraba nada. Con el mando de Xbox Series S/X me encontré con lo mismo: ningún tipo de vibración.
+
+Como no encontré una solución nativa en el juego, me animé a crear esta herramienta. La comparto gratis y con todo el código, por si a ti te pasa lo mismo.
+
+## Qué hace
+
+Escucha el sonido de Windows, lo convierte en vibración y se la manda al mando. Los disparos, golpes y explosiones se sienten en las manos.
+
+- **Sin instalación:** ni drivers ni programas extra.
+- **Respeta el juego:** no accede a su proceso ni simula botones.
+- **Privado:** el sonido no se graba ni sale de tu PC.
+- **Ajustable:** intensidad, frecuencia, detalle de los golpes y gatillos adaptativos.
+
+> **No es la háptica original del juego.** Es una aproximación hecha a partir del audio. Si necesitas la original por Bluetooth, mira las [alternativas](docs/ALTERNATIVAS.md).
+
+## Uso
+
+1. Conecta el mando por Bluetooth.
+2. [Descarga](../../releases/latest) y abre `VibRaider.exe`. También puedes [compilarlo tú](#compilar).
+3. Pulsa **Probar vibración** y ajusta a tu gusto. Al minimizarlo se queda junto al reloj.
+
+| Control | Qué hace |
+|---|---|
+| Intensidad | Fuerza general |
+| Frecuencia máxima | Hasta qué frecuencia vibra de forma continua |
+| Ignorar sonidos flojos | Súbelo si vibra todo el rato |
+| Detalle de golpes | Añade el ataque seco de disparos e impactos (DualSense) |
+| Gatillos PS5 | Resistencia en L2 y R2, y retroceso en R2 al disparar |
+
+El retroceso solo salta si R2 está apretado **y** suena un golpe a la vez.
+
+> El programa no está firmado, así que Windows puede mostrar un aviso al abrirlo. Si prefieres no fiarte, revisa el código y compílalo tú.
+
+## Compatibilidad
+
+| Mando | Vibración | Gatillos | Estado |
+|---|---|---|---|
+| DualSense por Bluetooth | Háptica estéreo | Sí | Vibración probada con la versión anterior. Gatillos **sin probar** en un mando real |
+| DualSense Edge por Bluetooth | Háptica estéreo | Sí | **Sin probar** |
+| Xbox por Bluetooth | Dos motores, grave y agudo | No | **Sin probar** en un mando real |
+| DualSense por cable | No actúa | No | El juego ya usa su propia háptica |
+| Xbox 360 y mandos virtuales (Steam Input, ViGEm) | No actúa | No | Se ignoran para no duplicar la vibración |
+
+Hace falta Windows 10 u 11 de 64 bits.
+
+## Limitaciones
+
+- Escucha todo el sonido del PC: la música o un chat de voz también pueden hacer vibrar el mando.
+- Si el juego envía su propia vibración al mando de Xbox o sus propios efectos a los gatillos, compite con el programa. Desactiva uno de los dos.
+- Si el programa se cierra a la fuerza, los gatillos pueden quedarse duros hasta que apagues y enciendas el mando.
+
+## Juegos con anti-cheat
+
+**Nadie puede garantizar que un anti-cheat no marque este programa.** Embark Studios no lo ha aprobado. Úsalo bajo tu responsabilidad.
+
+Qué hace y qué no hace:
+
+| | Solo vibración (por defecto) | Con gatillos PS5 |
+|---|---|---|
+| Accede al juego, a sus archivos o a su memoria | No | No |
+| Instala drivers o pide permisos de administrador | No | No |
+| Crea mandos virtuales o simula botones | No | No |
+| Se conecta a internet | No | No |
+| Lee lo que pulsas en el DualSense | No | Sí, para saber cuánto aprietas R2 |
+| Puede influir en cómo aprietas el gatillo | No | Sí, el gatillo vibra y ofrece resistencia |
+
+ARC Raiders [analiza los patrones de uso del mando](https://arcraiders.com/news/ensuring-fair-play), así que **deja los gatillos PS5 apagados al jugar en línea**. Si no quieres correr ningún riesgo, usa el cable y la háptica del propio juego, o pregunta antes a su soporte.
+
+## Ayuda y apoyo
+
+¿Algo no funciona, tienes una idea o lo has probado con otro mando o juego? [Abre un issue](../../issues) y cuéntamelo. Ayuda mucho que incluyas:
+
+- Tu mando y si está conectado por Bluetooth.
+- El juego.
+- Lo que pone en las tres primeras líneas del programa.
+
+También puedes apoyar el proyecto con una estrella, compartiéndolo o proponiendo mejoras en el código.
+
+## Compilar
+
+Ejecuta `compilar.cmd`. Usa el compilador de C# que ya trae Windows y deja el programa en `build\`.
+
+Pruebas sin mando:
+
+```powershell
+Start-Process build\VibRaider.exe -ArgumentList '--autotest','resultado.txt' -Wait
+```
+
+Prueba con el mando conectado (vibra 1 segundo y escucha 5):
+
+```powershell
+Start-Process build\VibRaider.exe -ArgumentList '--diagnostico','resultado.txt' -Wait
+```
+
+## Créditos
+
+- [SAxense](https://github.com/egormanga/SAxense), de Sdore: formato de la háptica por Bluetooth.
+- [TriggerEffectGenerator](https://gist.github.com/Nielk1/6d54cc2c00d2201ccb8c2720ad7538db), de Nielk1: efectos de los gatillos.
+- [hid-playstation](https://github.com/torvalds/linux/blob/master/drivers/hid/hid-playstation.c), de Linux: estructura de los informes.
+
+Proyecto no oficial, sin relación con Sony, Microsoft ni Embark Studios. Licencia [MIT](LICENSE).
