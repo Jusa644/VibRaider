@@ -65,6 +65,13 @@ Recoil only happens when R2 is pressed **and** an impact is heard at the same ti
 
 Requires 64-bit Windows 10 or 11.
 
+## Next goals
+
+- Confirm Xbox vibration over Bluetooth.
+- Support third-party controllers beyond the official Sony and Microsoft models. Not available yet.
+
+Do you have a controller from another brand? [Open an issue](https://github.com/Jusa644/VibRaider/issues) with the model and how it connects.
+
 ## Limitations
 
 - It listens to all PC audio, so music or voice chat can also make the controller vibrate.

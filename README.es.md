@@ -63,6 +63,13 @@ El retroceso solo salta si R2 está apretado **y** suena un golpe a la vez.
 
 Hace falta Windows 10 u 11 de 64 bits.
 
+## Próximos objetivos
+
+- Confirmar la vibración de Xbox por Bluetooth.
+- Dar soporte a mandos de otras marcas, más allá de los oficiales de Sony y Microsoft. Todavía no está disponible.
+
+¿Tienes un mando de otra marca? [Abre un issue](https://github.com/Jusa644/VibRaider/issues) con el modelo y cómo se conecta.
+
 ## Limitaciones
 
 - Escucha todo el sonido del PC: la música o un chat de voz también pueden hacer vibrar el mando.
