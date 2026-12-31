@@ -57,6 +57,7 @@ El retroceso solo salta si R2 está apretado **y** suena un golpe a la vez.
 | DualSense por Bluetooth | Háptica estéreo | Sí | Vibración probada con la versión anterior. Gatillos **sin probar** en un mando real |
 | DualSense Edge por Bluetooth | Háptica estéreo | Sí | **Sin probar** |
 | Xbox por Bluetooth | Dos motores, grave y agudo | No | **Sin probar** en un mando real |
+| Xbox Series por cable | Dos motores, grave y agudo | No | Vibración probada fuera del juego |
 | DualSense por cable | No actúa | No | El juego ya usa su propia háptica |
 | Xbox 360 y mandos virtuales (Steam Input, ViGEm) | No actúa | No | Se ignoran para no duplicar la vibración |
 

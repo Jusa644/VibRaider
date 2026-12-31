@@ -59,6 +59,7 @@ Recoil only happens when R2 is pressed **and** an impact is heard at the same ti
 | DualSense over Bluetooth | Stereo haptics | Yes | Vibration tested with the previous version. Triggers **untested** on a real controller |
 | DualSense Edge over Bluetooth | Stereo haptics | Yes | **Untested** |
 | Xbox over Bluetooth | Two motors, low and high | No | **Untested** on a real controller |
+| Xbox Series over USB | Two motors, low and high | No | Vibration tested outside the game |
 | DualSense over USB | Inactive | No | The game already uses its own haptics |
 | Xbox 360 and virtual controllers (Steam Input, ViGEm) | Inactive | No | Ignored to avoid double vibration |
 
