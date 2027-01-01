@@ -81,9 +81,12 @@ sealed class Engine
 
     void Listen()
     {
-        using (var source = new Loopback())
+        string wanted = cfg.Audio;
+        using (var source = new Loopback(Loopback.Choose(wanted)))
         {
-            AudioStatus = L.T("escuchando la salida de Windows", "listening to the Windows output");
+            AudioStatus = wanted == "" ? L.T("escuchando la salida de Windows", "listening to the Windows output")
+                : source.DeviceId == wanted ? L.T("escuchando la salida elegida", "listening to the selected output")
+                : L.T("la salida elegida no está; escuchando la de Windows", "selected output not found; using the Windows output");
             int quiet = QuietFrames;
             var processor = new Processor(cfg, delegate(HapticFrame f)
             {
@@ -106,7 +109,7 @@ sealed class Engine
                 if (time.ElapsedMilliseconds - check > 1000)
                 {
                     check = time.ElapsedMilliseconds;
-                    if (Loopback.DefaultId() != source.DeviceId) return; // cambió la salida: reabrir
+                    if (cfg.Audio != wanted || Loopback.Choose(wanted) != source.DeviceId) return; // cambió la salida: reabrir
                 }
                 float[] d;
                 int n = source.Read(out d);

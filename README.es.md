@@ -41,6 +41,7 @@ Escucha el sonido de Windows, lo convierte en vibración y se la manda al mando.
 | Control | Qué hace |
 |---|---|
 | Perfil | General sirve para cualquier juego. ARC Raiders añade pasos suaves, ráfagas más marcadas, explosiones más graves y menos vibración con las voces |
+| Audio de | Qué salida de Windows escucha. Por defecto sigue la que estés usando. Con mezcladores que crean sus propias salidas, como SteelSeries Sonar, elige el canal del juego |
 | Intensidad | Fuerza general |
 | Frecuencia máxima | Hasta qué frecuencia vibra de forma continua |
 | Ignorar sonidos flojos | Súbelo si vibra todo el rato |

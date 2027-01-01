@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Threading;
 
@@ -8,16 +9,39 @@ class MMDeviceEnumerator { }
 [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 interface IMMDeviceEnumerator
 {
-    void EnumAudioEndpoints(int flow, int mask, out IntPtr c);
+    void EnumAudioEndpoints(int flow, int mask, out IMMDeviceCollection c);
     void GetDefaultAudioEndpoint(int flow, int role, out IMMDevice d);
+    void GetDevice([MarshalAs(UnmanagedType.LPWStr)] string id, out IMMDevice d);
+}
+
+[ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IMMDeviceCollection
+{
+    void GetCount(out uint n);
+    void Item(uint i, out IMMDevice d);
+}
+
+[StructLayout(LayoutKind.Sequential)]
+struct PropertyKey { public Guid Group; public int Id; }
+
+[StructLayout(LayoutKind.Sequential)]
+struct PropVariant { public short Type, A, B, C; public IntPtr Value, More; }
+
+[ComImport, Guid("886d8eeb-8cf2-4446-8d02-cdba1dbdcf99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IPropertyStore
+{
+    void GetCount(out uint n);
+    void GetAt(uint i, out PropertyKey k);
+    void GetValue(ref PropertyKey k, out PropVariant v);
 }
 
 [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 interface IMMDevice
 {
     void Activate(ref Guid iid, int ctx, IntPtr p, [MarshalAs(UnmanagedType.IUnknown)] out object o);
-    void OpenPropertyStore(int access, out IntPtr store);
+    void OpenPropertyStore(int access, out IPropertyStore store);
     void GetId([MarshalAs(UnmanagedType.LPWStr)] out string id);
+    void GetState(out int state);
 }
 
 [ComImport, Guid("1CB9AD4C-DBFA-4c32-B178-C2F568A703B2"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -45,7 +69,10 @@ interface IAudioCaptureClient
     void GetNextPacketSize(out uint frames);
 }
 
-// Escucha la salida de sonido predeterminada (WASAPI loopback).
+// Una salida de sonido de Windows: altavoces, auriculares o un canal de un mezclador.
+sealed class AudioOutput { public string Id, Name; public override string ToString() { return Name; } }
+
+// Escucha una salida de sonido (WASAPI loopback).
 // Siempre en float estéreo a 48 kHz; Windows hace la conversión.
 sealed class Loopback : IDisposable
 {
@@ -72,9 +99,65 @@ sealed class Loopback : IDisposable
         finally { Marshal.ReleaseComObject(d); }
     }
 
-    public Loopback()
+    // Salidas conectadas ahora mismo.
+    public static List<AudioOutput> Outputs()
     {
-        IMMDevice dev = Default();
+        var list = new List<AudioOutput>();
+        var en = (IMMDeviceEnumerator)new MMDeviceEnumerator();
+        IMMDeviceCollection all = null;
+        try
+        {
+            en.EnumAudioEndpoints(0, 1, out all); // salidas activas
+            uint n; all.GetCount(out n);
+            for (uint i = 0; i < n; i++)
+            {
+                IMMDevice d; all.Item(i, out d);
+                try { string id; d.GetId(out id); list.Add(new AudioOutput { Id = id, Name = NameOf(d) ?? id }); }
+                finally { Marshal.ReleaseComObject(d); }
+            }
+        }
+        finally { if (all != null) Marshal.ReleaseComObject(all); Marshal.ReleaseComObject(en); }
+        return list;
+    }
+
+    [DllImport("ole32.dll")] static extern int PropVariantClear(ref PropVariant v);
+
+    static string NameOf(IMMDevice d)
+    {
+        IPropertyStore store = null; var v = new PropVariant();
+        var key = new PropertyKey { Group = new Guid("a45c254e-df1c-4efd-8020-67d146a850e0"), Id = 14 }; // nombre visible
+        try
+        {
+            d.OpenPropertyStore(0, out store); store.GetValue(ref key, out v);
+            return v.Type == 31 ? Marshal.PtrToStringUni(v.Value) : null;
+        }
+        catch (COMException) { return null; }
+        finally { PropVariantClear(ref v); if (store != null) Marshal.ReleaseComObject(store); }
+    }
+
+    // La salida elegida si está conectada; si no, la predeterminada de Windows.
+    public static string Choose(string wanted)
+    {
+        if (string.IsNullOrEmpty(wanted)) return DefaultId();
+        var en = (IMMDeviceEnumerator)new MMDeviceEnumerator();
+        IMMDevice d = null; int state = 0;
+        try { en.GetDevice(wanted, out d); d.GetState(out state); }
+        catch (COMException) { }
+        catch (ArgumentException) { } // un identificador mal escrito en ajustes.txt
+        finally { if (d != null) Marshal.ReleaseComObject(d); Marshal.ReleaseComObject(en); }
+        return state == 1 ? wanted : DefaultId();
+    }
+
+    static IMMDevice Find(string id)
+    {
+        var en = (IMMDeviceEnumerator)new MMDeviceEnumerator();
+        try { IMMDevice d; en.GetDevice(id, out d); return d; }
+        finally { Marshal.ReleaseComObject(en); }
+    }
+
+    public Loopback(string id)
+    {
+        IMMDevice dev = Find(id);
         IntPtr f = Marshal.AllocHGlobal(18);
         try
         {

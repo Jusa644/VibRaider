@@ -16,7 +16,7 @@ sealed class MainForm : Form
         Text = "VibRaider";
         Font = new Font("Segoe UI", 9f);
         AutoScaleDimensions = new SizeF(96, 96); AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(440, 438);
+        ClientSize = new Size(440, 470);
         FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
         Icon = LoadIcon(SystemInformation.IconSize);
@@ -30,12 +30,20 @@ sealed class MainForm : Form
         profile.SelectedIndexChanged += delegate { cfg.Arc = profile.SelectedIndex == 1; };
         Controls.Add(profile);
 
-        Slider(L.T("Intensidad", "Strength"), 132, 1, 40, (int)Math.Round(cfg.Gain * 2), v => cfg.Gain = v / 2f);
-        Slider(L.T("Frecuencia máxima (más alta = más detalle y más zumbido)", "Maximum frequency (higher = more detail and more buzz)"),
-            194, 6, 40, cfg.Cutoff / 10, v => cfg.Cutoff = v * 10);
-        Slider(L.T("Ignorar sonidos flojos", "Ignore quiet sounds"), 256, 1, 50, (int)Math.Round(cfg.Gate * 500), v => cfg.Gate = v / 500f);
+        // Con mezcladores como SteelSeries Sonar se puede elegir solo el canal del juego.
+        Controls.Add(new Label { Text = L.T("Audio de", "Audio from"), Left = 16, Top = 131, Width = 64, Height = 18 });
+        var audio = new ComboBox { Left = 80, Top = 127, Width = 344, DropDownStyle = ComboBoxStyle.DropDownList };
+        FillAudio(audio, cfg.Audio);
+        audio.DropDown += delegate { FillAudio(audio, cfg.Audio); };
+        audio.SelectionChangeCommitted += delegate { cfg.Audio = ((AudioOutput)audio.SelectedItem).Id; };
+        Controls.Add(audio);
 
-        Slider(L.T("Detalle de golpes (solo DualSense)", "Impact detail (DualSense only)"), 318, 0, 30, (int)Math.Round(cfg.Detail * 10), v => cfg.Detail = v / 10f);
+        Slider(L.T("Intensidad", "Strength"), 164, 1, 40, (int)Math.Round(cfg.Gain * 2), v => cfg.Gain = v / 2f);
+        Slider(L.T("Frecuencia máxima (más alta = más detalle y más zumbido)", "Maximum frequency (higher = more detail and more buzz)"),
+            226, 6, 40, cfg.Cutoff / 10, v => cfg.Cutoff = v * 10);
+        Slider(L.T("Ignorar sonidos flojos", "Ignore quiet sounds"), 288, 1, 50, (int)Math.Round(cfg.Gate * 500), v => cfg.Gate = v / 500f);
+
+        Slider(L.T("Detalle de golpes (solo DualSense)", "Impact detail (DualSense only)"), 350, 0, 30, (int)Math.Round(cfg.Detail * 10), v => cfg.Detail = v / 10f);
 
         Check("DualSense", 16, cfg.DualSense, v => cfg.DualSense = v);
         Check("Xbox", 108, cfg.Xbox, v => cfg.Xbox = v);
@@ -49,7 +57,7 @@ sealed class MainForm : Form
                 triggers.Checked = false;
             cfg.Triggers = triggers.Checked;
         };
-        var test = new Button { Text = L.T("Probar vibración", "Test vibration"), Left = 284, Top = 388, Width = 140, Height = 30 };
+        var test = new Button { Text = L.T("Probar vibración", "Test vibration"), Left = 284, Top = 420, Width = 140, Height = 30 };
         test.Click += delegate { engine.Test(); };
         Controls.Add(test);
 
@@ -65,6 +73,20 @@ sealed class MainForm : Form
         FormClosed += delegate { timer.Stop(); tray.Dispose(); cfg.Save(path); engine.Stop(); };
     }
 
+    static void FillAudio(ComboBox box, string chosen)
+    {
+        box.BeginUpdate();
+        box.Items.Clear();
+        box.Items.Add(new AudioOutput { Id = "", Name = L.T("Salida predeterminada de Windows", "Windows default output") });
+        try { foreach (var o in Loopback.Outputs()) box.Items.Add(o); }
+        catch (System.Runtime.InteropServices.COMException) { } // sin servicio de audio: queda la predeterminada
+        int at = 0;
+        for (int i = 1; i < box.Items.Count; i++) if (((AudioOutput)box.Items[i]).Id == chosen) at = i;
+        if (chosen != "" && at == 0) at = box.Items.Add(new AudioOutput { Id = chosen, Name = L.T("Salida elegida (no conectada)", "Selected output (not connected)") });
+        box.SelectedIndex = at;
+        box.EndUpdate();
+    }
+
     static Icon LoadIcon(Size size)
     {
         using (var s = typeof(MainForm).Assembly.GetManifestResourceStream("icono")) return new Icon(s, size);
@@ -72,7 +94,7 @@ sealed class MainForm : Form
 
     CheckBox Check(string text, int left, bool value, Action<bool> set)
     {
-        var c = new CheckBox { Text = text, Left = left, Top = 392, AutoSize = true, Checked = value };
+        var c = new CheckBox { Text = text, Left = left, Top = 424, AutoSize = true, Checked = value };
         if (set != null) c.CheckedChanged += delegate { set(c.Checked); };
         Controls.Add(c);
         return c;

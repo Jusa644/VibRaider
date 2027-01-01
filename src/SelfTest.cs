@@ -117,8 +117,10 @@ static class SelfTest
         Check("acepta Xbox Series", Xbox.Classify(0x045E, 0x0B13) == Xbox.Kind.Real);
 
         var a = new Settings { Gain = 7.5f, Gate = 0.05f, Cutoff = 220, Xbox = false, Triggers = true, Detail = 0.5f, Arc = true };
+        a.Audio = "{0.0.0.00000000}.{1b2c}";
         var q = Settings.Parse(a.ToString());
         Check("ajustes: guardar y leer", q.Gain == 7.5f && q.Gate == 0.05f && q.Cutoff == 220 && q.DualSense && !q.Xbox && q.Triggers && q.Detail == 0.5f && q.Arc);
+        Check("ajustes: salida de audio elegida", q.Audio == a.Audio && Settings.Parse("gain=4").Audio == "" && Settings.Parse("audio=\r\ngain=4").Audio == "");
         Check("ajustes: los de la 1.0 siguen valiendo", !Settings.Parse("gain=4\ngate=0.02\ncutoff=160\nxbox=False").Arc);
         q = Settings.Parse("gain=abc\ncutoff=99999\nbasura\ngate=NaN");
         Check("ajustes: archivo dañado", q.Gain == 4f && q.Cutoff == 400 && q.Gate == 0.02f);
