@@ -76,7 +76,7 @@ Hace falta Windows 10 u 11 de 64 bits.
 
 - El perfil ARC Raiders solo reacciona a lo que suena en Windows. No sabe quién hace un sonido ni dónde está.
 - Con auriculares Bluetooth el sonido llega más tarde que la vibración. Para que coincidan, usa auriculares con cable o con receptor USB.
-- Escucha todo el sonido del PC: la música o un chat de voz también pueden hacer vibrar el mando.
+- Escucha todo lo que suena en la salida elegida: la música o un chat de voz también pueden hacer vibrar el mando.
 - Si el juego envía su propia vibración al mando de Xbox o sus propios efectos a los gatillos, compite con el programa. Desactiva uno de los dos.
 - Si el programa se cierra a la fuerza, los gatillos pueden quedarse duros hasta que apagues y enciendas el mando.
 
