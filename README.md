@@ -71,7 +71,7 @@ To update, close VibRaider and replace your `VibRaider.exe` with the new one. Ke
 
 | Controller | Vibration | Triggers | Status |
 |---|---|---|---|
-| DualSense over Bluetooth | Stereo haptics | Yes | Vibration tested with the previous version. Triggers **untested** on a real controller |
+| DualSense over Bluetooth | Stereo haptics | Yes | Vibration tested in ARC Raiders. Triggers **untested** on a real controller |
 | DualSense Edge over Bluetooth | Stereo haptics | Yes | **Untested** |
 | Xbox over Bluetooth | Two motors, low and high | No | **Untested** on a real controller |
 | Xbox Series over USB | Two motors, low and high | No | Vibration tested outside the game |

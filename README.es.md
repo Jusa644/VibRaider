@@ -69,7 +69,7 @@ Para actualizar, cierra VibRaider y cambia tu `VibRaider.exe` por el nuevo. Si l
 
 | Mando | Vibración | Gatillos | Estado |
 |---|---|---|---|
-| DualSense por Bluetooth | Háptica estéreo | Sí | Vibración probada con la versión anterior. Gatillos **sin probar** en un mando real |
+| DualSense por Bluetooth | Háptica estéreo | Sí | Vibración probada en ARC Raiders. Gatillos **sin probar** en un mando real |
 | DualSense Edge por Bluetooth | Háptica estéreo | Sí | **Sin probar** |
 | Xbox por Bluetooth | Dos motores, grave y agudo | No | **Sin probar** en un mando real |
 | Xbox Series por cable | Dos motores, grave y agudo | No | Vibración probada fuera del juego |
