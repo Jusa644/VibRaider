@@ -16,7 +16,7 @@ sealed class Engine
     static extern IntPtr AvSetMmThreadCharacteristics(string task, ref int index);
     static void AudioPriority() { int i = 0; AvSetMmThreadCharacteristics("Pro Audio", ref i); }
 
-    const int MaxQueue = 2, XboxRiseMs = 8, XboxFallMs = 20;
+    const int MaxQueue = 4, XboxRiseMs = 8, XboxFallMs = 20;
     const int TestMs = 1000, QuietFrames = 10, StaleMs = 60, RefreshMs = 250, KickMs = 90, PressedAt = 90;
 
     readonly Settings cfg;
