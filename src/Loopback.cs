@@ -1,5 +1,6 @@
 using System;
 using System.Runtime.InteropServices;
+using System.Threading;
 
 [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
 class MMDeviceEnumerator { }
@@ -48,11 +49,13 @@ interface IAudioCaptureClient
 // Siempre en float estéreo a 48 kHz; Windows hace la conversión.
 sealed class Loopback : IDisposable
 {
-    const uint LoopbackFlag = 0x00020000, AutoConvert = 0x80000000, GoodResampler = 0x08000000, Silent = 2;
+    const uint LoopbackFlag = 0x00020000, EventFlag = 0x00040000, AutoConvert = 0x80000000, GoodResampler = 0x08000000, Silent = 2;
 
     IAudioClient client;
     IAudioCaptureClient capture;
     float[] buffer = new float[0];
+    readonly AutoResetEvent ready = new AutoResetEvent(false);
+    bool eventsWork;
     public readonly string DeviceId;
 
     static IMMDevice Default()
@@ -86,14 +89,22 @@ sealed class Loopback : IDisposable
             Marshal.WriteInt16(f, 12, 8);
             Marshal.WriteInt16(f, 14, 32);
             Marshal.WriteInt16(f, 16, 0);
-            client.Initialize(0, LoopbackFlag | AutoConvert | GoodResampler, 1000000, 0, f, IntPtr.Zero);
+            client.Initialize(0, LoopbackFlag | EventFlag | AutoConvert | GoodResampler, 1000000, 0, f, IntPtr.Zero);
             iid = typeof(IAudioCaptureClient).GUID;
             client.GetService(ref iid, out o);
             capture = (IAudioCaptureClient)o;
+            client.SetEventHandle(ready.SafeWaitHandle.DangerousGetHandle());
             client.Start();
         }
         catch { Dispose(); throw; }
         finally { Marshal.FreeHGlobal(f); Marshal.ReleaseComObject(dev); }
+    }
+
+    // Espera a que Windows avise de que hay sonido. Hasta el primer aviso se consulta cada
+    // pocos ms, porque las versiones antiguas de Windows 10 no avisan al escuchar la salida.
+    public void Wait()
+    {
+        if (ready.WaitOne(eventsWork ? 20 : 2)) eventsWork = true;
     }
 
     // Devuelve cuántas muestras estéreo hay en data (0 = nada pendiente).
@@ -120,5 +131,6 @@ sealed class Loopback : IDisposable
             try { client.Stop(); } catch (COMException) { }
             Marshal.ReleaseComObject(client); client = null;
         }
+        ready.Dispose();
     }
 }

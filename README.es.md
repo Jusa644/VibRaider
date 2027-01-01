@@ -40,6 +40,7 @@ Escucha el sonido de Windows, lo convierte en vibración y se la manda al mando.
 
 | Control | Qué hace |
 |---|---|
+| Perfil | General sirve para cualquier juego. ARC Raiders añade pasos suaves, ráfagas más marcadas, explosiones más graves y menos vibración con las voces |
 | Intensidad | Fuerza general |
 | Frecuencia máxima | Hasta qué frecuencia vibra de forma continua |
 | Ignorar sonidos flojos | Súbelo si vibra todo el rato |
@@ -72,6 +73,8 @@ Hace falta Windows 10 u 11 de 64 bits.
 
 ## Limitaciones
 
+- El perfil ARC Raiders solo reacciona a lo que suena en Windows. No sabe quién hace un sonido ni dónde está.
+- Con auriculares Bluetooth el sonido llega más tarde que la vibración. Para que coincidan, usa auriculares con cable o con receptor USB.
 - Escucha todo el sonido del PC: la música o un chat de voz también pueden hacer vibrar el mando.
 - Si el juego envía su propia vibración al mando de Xbox o sus propios efectos a los gatillos, compite con el programa. Desactiva uno de los dos.
 - Si el programa se cierra a la fuerza, los gatillos pueden quedarse duros hasta que apagues y enciendas el mando.

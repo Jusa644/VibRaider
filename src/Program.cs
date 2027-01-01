@@ -9,7 +9,7 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("VibRaider")]
 [assembly: AssemblyDescription("Audio-driven vibration for DualSense and Xbox controllers over Bluetooth")]
 [assembly: AssemblyCopyright("MIT License")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
 
 static class Program
 {
@@ -37,6 +37,7 @@ static class Program
             var cfg = Settings.Load(path);
             var engine = new Engine(cfg);
             if (diag) cfg.Triggers = true;
+            System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.SustainedLowLatency;
             engine.Start();
             if (diag) return Diagnose(engine, args[1]);
             Application.EnableVisualStyles();
@@ -52,7 +53,7 @@ static class Program
         int ds = e.DualSenseSent, xb = e.XboxSent;
         float max = 0;
         for (int i = 0; i < 100; i++) { max = Math.Max(max, e.Level); Thread.Sleep(50); }
-        string r = "DualSense: " + e.DualSenseStatus + " | test=" + ds + " audio=" + (e.DualSenseSent - ds) + " errores=" + e.DualSenseFailed
+        string r = "DualSense: " + e.DualSenseStatus + " | test=" + ds + " audio=" + (e.DualSenseSent - ds) + " descartados=" + e.DualSenseDropped + " errores=" + e.DualSenseFailed
             + "\r\nGatillos: escrituras=" + e.TriggerWrites + " estado " + e.TriggerFeedback
             + "\r\nXbox: " + e.XboxStatus + " | test=" + xb + " audio=" + (e.XboxSent - xb) + " errores=" + e.XboxFailed
             + "\r\nAudio: " + e.AudioStatus + " | max=" + max.ToString("0.00", CultureInfo.InvariantCulture) + "\r\n";

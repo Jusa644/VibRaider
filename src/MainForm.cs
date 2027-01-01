@@ -16,18 +16,26 @@ sealed class MainForm : Form
         Text = "VibRaider";
         Font = new Font("Segoe UI", 9f);
         AutoScaleDimensions = new SizeF(96, 96); AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(440, 402);
+        ClientSize = new Size(440, 438);
         FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
         Icon = LoadIcon(SystemInformation.IconSize);
 
         Controls.Add(status); Controls.Add(bar);
-        Slider(L.T("Intensidad", "Strength"), 96, 1, 40, (int)Math.Round(cfg.Gain * 2), v => cfg.Gain = v / 2f);
-        Slider(L.T("Frecuencia máxima (más alta = más detalle y más zumbido)", "Maximum frequency (higher = more detail and more buzz)"),
-            158, 6, 40, cfg.Cutoff / 10, v => cfg.Cutoff = v * 10);
-        Slider(L.T("Ignorar sonidos flojos", "Ignore quiet sounds"), 220, 1, 50, (int)Math.Round(cfg.Gate * 500), v => cfg.Gate = v / 500f);
+        Controls.Add(new Label { Text = L.T("Perfil", "Profile"), Left = 16, Top = 99, Width = 60, Height = 18 });
+        var profile = new ComboBox { Left = 80, Top = 95, Width = 344, DropDownStyle = ComboBoxStyle.DropDownList };
+        profile.Items.Add(L.T("General (cualquier juego)", "General (any game)"));
+        profile.Items.Add(L.T("ARC Raiders (pasos, disparos y explosiones)", "ARC Raiders (footsteps, shots and explosions)"));
+        profile.SelectedIndex = cfg.Arc ? 1 : 0;
+        profile.SelectedIndexChanged += delegate { cfg.Arc = profile.SelectedIndex == 1; };
+        Controls.Add(profile);
 
-        Slider(L.T("Detalle de golpes (solo DualSense)", "Impact detail (DualSense only)"), 282, 0, 30, (int)Math.Round(cfg.Detail * 10), v => cfg.Detail = v / 10f);
+        Slider(L.T("Intensidad", "Strength"), 132, 1, 40, (int)Math.Round(cfg.Gain * 2), v => cfg.Gain = v / 2f);
+        Slider(L.T("Frecuencia máxima (más alta = más detalle y más zumbido)", "Maximum frequency (higher = more detail and more buzz)"),
+            194, 6, 40, cfg.Cutoff / 10, v => cfg.Cutoff = v * 10);
+        Slider(L.T("Ignorar sonidos flojos", "Ignore quiet sounds"), 256, 1, 50, (int)Math.Round(cfg.Gate * 500), v => cfg.Gate = v / 500f);
+
+        Slider(L.T("Detalle de golpes (solo DualSense)", "Impact detail (DualSense only)"), 318, 0, 30, (int)Math.Round(cfg.Detail * 10), v => cfg.Detail = v / 10f);
 
         Check("DualSense", 16, cfg.DualSense, v => cfg.DualSense = v);
         Check("Xbox", 108, cfg.Xbox, v => cfg.Xbox = v);
@@ -41,7 +49,7 @@ sealed class MainForm : Form
                 triggers.Checked = false;
             cfg.Triggers = triggers.Checked;
         };
-        var test = new Button { Text = L.T("Probar vibración", "Test vibration"), Left = 284, Top = 352, Width = 140, Height = 30 };
+        var test = new Button { Text = L.T("Probar vibración", "Test vibration"), Left = 284, Top = 388, Width = 140, Height = 30 };
         test.Click += delegate { engine.Test(); };
         Controls.Add(test);
 
@@ -64,7 +72,7 @@ sealed class MainForm : Form
 
     CheckBox Check(string text, int left, bool value, Action<bool> set)
     {
-        var c = new CheckBox { Text = text, Left = left, Top = 356, AutoSize = true, Checked = value };
+        var c = new CheckBox { Text = text, Left = left, Top = 392, AutoSize = true, Checked = value };
         if (set != null) c.CheckedChanged += delegate { set(c.Checked); };
         Controls.Add(c);
         return c;

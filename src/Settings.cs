@@ -13,6 +13,7 @@ sealed class Settings
 {
     public volatile float Gain = 4f, Gate = 0.02f, Detail = 1f;
     public volatile int Cutoff = 160;
+    public volatile bool Arc = false;   // perfil ARC Raiders
     public volatile bool DualSense = true, Xbox = true, Triggers = false;
 
     public static Settings Parse(string text)
@@ -24,6 +25,7 @@ sealed class Settings
             if (eq < 0) continue;
             string key = line.Substring(0, eq).Trim(), val = line.Substring(eq + 1).Trim();
             float f; bool b;
+            if (key == "profile") s.Arc = val == "arc";
             if (float.TryParse(val, NumberStyles.Float, CultureInfo.InvariantCulture, out f) && !float.IsNaN(f))
             {
                 if (key == "gain") s.Gain = Clamp(f, 0.5f, 20f);
@@ -44,7 +46,7 @@ sealed class Settings
     public override string ToString()
     {
         return string.Format(CultureInfo.InvariantCulture,
-            "gain={0}\ngate={1}\ncutoff={2}\ndualsense={3}\nxbox={4}\ntriggers={5}\ndetail={6}\n", Gain, Gate, Cutoff, DualSense, Xbox, Triggers, Detail);
+            "gain={0}\ngate={1}\ncutoff={2}\ndualsense={3}\nxbox={4}\ntriggers={5}\ndetail={6}\nprofile={7}\n", Gain, Gate, Cutoff, DualSense, Xbox, Triggers, Detail, Arc ? "arc" : "general");
     }
 
     public static Settings Load(string path)

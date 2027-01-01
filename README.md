@@ -42,6 +42,7 @@ The program is in Spanish if Windows is in Spanish, and in English otherwise.
 
 | Control | What it does |
 |---|---|
+| Profile | General works with any game. ARC Raiders adds soft footsteps, sharper bursts, deeper explosions and less voice vibration |
 | Strength | Overall intensity |
 | Maximum frequency | Highest frequency that vibrates continuously |
 | Ignore quiet sounds | Raise it if the controller vibrates all the time |
@@ -74,6 +75,8 @@ Do you have a controller from another brand? [Open an issue](https://github.com/
 
 ## Limitations
 
+- The ARC Raiders profile only reacts to what Windows is playing. It does not know who makes a sound or where they are.
+- With Bluetooth headphones, sound arrives later than vibration. To keep them together, use wired headphones or a USB dongle.
 - It listens to all PC audio, so music or voice chat can also make the controller vibrate.
 - If the game sends its own vibration to the Xbox controller or its own trigger effects, it competes with this program. Disable one of them.
 - If the program is forced to close, the triggers may stay stiff until you turn the controller off and on.

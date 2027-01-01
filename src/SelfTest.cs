@@ -37,6 +37,24 @@ static class SelfTest
         low = lo; high = hi; left = l; count = n;
     }
 
+    // Vibración media (0-127) de un sonido que se repite: fuerza(t) da su volumen en cada instante.
+    static double Energy(bool arc, double hz, double period, Func<double, double> volume)
+    {
+        double sum = 0; int n = 0;
+        var p = new Processor(new Settings { Arc = arc }, delegate(HapticFrame f)
+        {
+            foreach (sbyte x in f.Samples) { sum += x * x; n++; }
+        });
+        var d = new float[96000 * 2];
+        for (int i = 0; i < 96000; i++)
+        {
+            double t = i / 48000.0;
+            d[i * 2] = d[i * 2 + 1] = (float)(volume(t % period) * Math.Sin(2 * Math.PI * hz * t));
+        }
+        p.Process(d, 96000);
+        return Math.Sqrt(sum / n);
+    }
+
     public static int Run(string file)
     {
         log = new StringBuilder(); failed = 0;
@@ -71,6 +89,13 @@ static class SelfTest
         Check("un zumbido no es un golpe", steady == 0);
         Check("un disparo sí es un golpe", hit > 0.9);
 
+        Func<double, double> step = t => 0.02 * Math.Exp(-t / 0.025);
+        Check("ARC: los pasos flojos se notan", Energy(false, 110, 0.5, step) == 0 && Energy(true, 110, 0.5, step) > 0.5);
+        Check("ARC: lo casi inaudible no vibra", Energy(true, 110, 0.5, t => 0.2 * step(t)) == 0);
+        Func<double, double> voice = t => 0.12 * Math.Sin(Math.PI * t / 0.25);
+        Check("ARC: la voz vibra menos", Energy(true, 140, 0.25, voice) < 0.6 * Energy(false, 140, 0.25, voice));
+        Check("ARC: las explosiones se refuerzan", Energy(true, 38, 2, t => 0.5 * Math.Exp(-t / 0.5)) > 1.1 * Energy(false, 38, 2, t => 0.5 * Math.Exp(-t / 0.5)));
+
         byte[] tr = DualSense.BuildTriggerReport(DualSense.TriggerFeedback(9, 8), DualSense.TriggerWeapon(2, 5, 5), 3, 547);
         Check("gatillos: informe", tr[0] == 0x31 && tr[1] == 0x30 && tr[2] == 0x10 && tr[3] == 0x0C && tr[4] == 0 && BitConverter.ToUInt32(tr, 74) == DualSense.Crc(tr, 74));
         Check("gatillos: arma en R2", tr[13] == 0x25 && tr[14] == 0x24 && tr[15] == 0 && tr[16] == 4);
@@ -91,9 +116,10 @@ static class SelfTest
         Check("ignora mandos virtuales", Xbox.Classify(0x28DE, 0x11FF) == Xbox.Kind.Virtual && Xbox.Classify(0x045E, 0x028E) == Xbox.Kind.Virtual);
         Check("acepta Xbox Series", Xbox.Classify(0x045E, 0x0B13) == Xbox.Kind.Real);
 
-        var a = new Settings { Gain = 7.5f, Gate = 0.05f, Cutoff = 220, Xbox = false, Triggers = true, Detail = 0.5f };
+        var a = new Settings { Gain = 7.5f, Gate = 0.05f, Cutoff = 220, Xbox = false, Triggers = true, Detail = 0.5f, Arc = true };
         var q = Settings.Parse(a.ToString());
-        Check("ajustes: guardar y leer", q.Gain == 7.5f && q.Gate == 0.05f && q.Cutoff == 220 && q.DualSense && !q.Xbox && q.Triggers && q.Detail == 0.5f);
+        Check("ajustes: guardar y leer", q.Gain == 7.5f && q.Gate == 0.05f && q.Cutoff == 220 && q.DualSense && !q.Xbox && q.Triggers && q.Detail == 0.5f && q.Arc);
+        Check("ajustes: los de la 1.0 siguen valiendo", !Settings.Parse("gain=4\ngate=0.02\ncutoff=160\nxbox=False").Arc);
         q = Settings.Parse("gain=abc\ncutoff=99999\nbasura\ngate=NaN");
         Check("ajustes: archivo dañado", q.Gain == 4f && q.Cutoff == 400 && q.Gate == 0.02f);
 

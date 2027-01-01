@@ -38,6 +38,24 @@ sealed class Attack
     }
 }
 
+// Detector del perfil ARC Raiders. El fondo alcanza al sonido en unos 30 ms: un paso o un
+// disparo llega de golpe y cuenta; una sílaba, el viento o un motor suben despacio y no.
+sealed class Impact
+{
+    static readonly double FastDecay = Math.Exp(-1 / (0.020 * Processor.InputRate));
+    static readonly double Rise = 1 - Math.Exp(-1 / (0.030 * Processor.InputRate));
+    static readonly double Fall = 1 - Math.Exp(-1 / (0.040 * Processor.InputRate));
+    double fast, slow;
+    public double Level { get { return fast; } }
+
+    public double Run(double x, double gate)
+    {
+        fast = Math.Max(x, fast * FastDecay);
+        slow += (fast - slow) * (fast > slow ? Rise : Fall);
+        return Math.Max(0, Math.Min(1, fast / (slow * 2 + gate) - 1));
+    }
+}
+
 // Butterworth de 4.º orden
 sealed class Filter4
 {
@@ -60,11 +78,17 @@ sealed class Processor
     public const int InputRate = 48000, OutputRate = 3000;
     const int Step = InputRate / OutputRate;
     const double HighLimit = 800;
+    const double RumbleHz = 65, RumbleBand = 60;
+    static readonly double RumbleRate = 1 - Math.Exp(-1 / (0.080 * InputRate));
+    static readonly double HoldDecay = Math.Exp(-1 / (0.060 * InputRate));
 
     readonly Settings cfg;
     readonly Action<HapticFrame> output;
     Filter4 lowL, lowR, highLpL, highHpL, highLpR, highHpR;
     readonly Attack attack = new Attack();
+    readonly Impact impact = new Impact();
+    readonly Filter4 sub = new Filter4(false, RumbleBand);
+    double rumble, rumblePhase, hold, peakDetail;
     int cutoff, phase, filled;
     double env, peakHigh;
     HapticFrame frame = new HapticFrame();
@@ -91,14 +115,33 @@ sealed class Processor
             frame.Kick = Math.Max(frame.Kick, (float)kick);
             double pk = Math.Max(Math.Abs(l), Math.Abs(r));
             env = pk > env ? pk : env * 0.9998; // baja a un tercio en ~100 ms
+            double hit = impact.Run(Math.Max(pk, hpk), cfg.Gate * 0.25);
+            hold = Math.Max(hit, hold * HoldDecay);
+            rumble += (Math.Abs(sub.Run((inL + inR) / 2)) - rumble) * RumbleRate;
             if (++phase < Step) continue;
             phase = 0;
 
             // Umbral suave: el ambiente de fondo no hace vibrar el mando.
             // Del resto del sonido solo pasan los ataques: dan el golpe seco sin zumbido.
-            double open = Open(env), detail = kick * cfg.Detail;
-            double outL = l * open * cfg.Gain, outR = r * open * cfg.Gain;
-            sbyte ql = Quantize(outL + hl * detail * cfg.Gain), qr = Quantize(outR + hr * detail * cfg.Gain);
+            double open = Open(env), detail = kick * cfg.Detail, gain = cfg.Gain, extra = 0;
+            bool arc = cfg.Arc;
+            if (arc)
+            {
+                // Pasos: lo flojo sube un poco y lo fuerte baja, para que no suenen todos igual.
+                gain *= Math.Max(0.6, Math.Min(3.5, Math.Pow(Math.Max(impact.Level, 1e-4) / 0.25, -0.4)));
+                detail = hit * cfg.Detail;
+                // Voces y motores: sin golpes ni graves profundos, solo queda una parte.
+                double deep = Math.Min(1, rumble / 0.05);
+                open = Math.Max(open * (0.15 + 0.85 * Math.Max(hold, deep)), hit);
+                // Explosiones: lo más grave casi no se nota en el mando, así que se refuerza a 65 Hz.
+                rumblePhase += 2 * Math.PI * RumbleHz / OutputRate;
+                if (rumblePhase > 2 * Math.PI) rumblePhase -= 2 * Math.PI;
+                extra = Math.Sin(rumblePhase) * Math.Max(0, rumble - 0.04) * cfg.Gain * 1.5;
+            }
+            double outL = l * open * gain + extra, outR = r * open * gain + extra;
+            double detL = hl * detail * gain, detR = hr * detail * gain;
+            peakDetail = Math.Max(peakDetail, Math.Max(Math.Abs(detL), Math.Abs(detR)));
+            sbyte ql = Quantize(outL + detL), qr = Quantize(outR + detR);
             frame.Samples[filled * 2] = ql;
             frame.Samples[filled * 2 + 1] = qr;
             frame.Low = Math.Max(frame.Low, (float)Math.Tanh(Math.Max(Math.Abs(outL), Math.Abs(outR))));
@@ -106,8 +149,8 @@ sealed class Processor
             if (++filled < DualSense.Frames) continue;
 
             filled = 0;
-            frame.High = (float)Math.Tanh(peakHigh * Open(peakHigh) * cfg.Gain);
-            peakHigh = 0;
+            frame.High = (float)Math.Tanh(cfg.Arc ? peakDetail : peakHigh * Open(peakHigh) * cfg.Gain);
+            peakHigh = peakDetail = 0;
             var done = frame;
             frame = new HapticFrame();
             output(done);

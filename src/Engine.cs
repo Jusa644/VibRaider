@@ -11,6 +11,12 @@ sealed class Engine
     [DllImport("winmm.dll")] static extern int timeBeginPeriod(int ms);
     [DllImport("winmm.dll")] static extern int timeEndPeriod(int ms);
 
+    // Prioridad de audio de Windows: evita tirones cuando el juego ocupa toda la CPU.
+    [DllImport("avrt.dll", CharSet = CharSet.Unicode)]
+    static extern IntPtr AvSetMmThreadCharacteristics(string task, ref int index);
+    static void AudioPriority() { int i = 0; AvSetMmThreadCharacteristics("Pro Audio", ref i); }
+
+    const int MaxQueue = 2, XboxRiseMs = 8, XboxFallMs = 20;
     const int TestMs = 1000, QuietFrames = 10, StaleMs = 60, RefreshMs = 250, KickMs = 90, PressedAt = 90;
 
     readonly Settings cfg;
@@ -19,6 +25,7 @@ sealed class Engine
     readonly Queue<sbyte[]> queue = new Queue<sbyte[]>();
     float low, high;              // protegidos por gate
     long frameAt = -1000;         // protegido por gate
+    int frameCount;               // protegido por gate
     long testUntil;
     float kick;                   // protegido por gate
     long kickAt = -1000;          // protegido por gate
@@ -29,7 +36,7 @@ sealed class Engine
     public volatile string TriggerFeedback = "";
     public volatile int TriggerWrites;
     public volatile float Level;
-    public volatile int DualSenseSent, DualSenseFailed, XboxSent, XboxFailed;
+    public volatile int DualSenseSent, DualSenseFailed, DualSenseDropped, XboxSent, XboxFailed;
 
     public Engine(Settings s) { cfg = s; }
 
@@ -59,6 +66,7 @@ sealed class Engine
 
     void AudioLoop()
     {
+        AudioPriority();
         while (!stop)
         {
             try { Listen(); }
@@ -83,13 +91,13 @@ sealed class Engine
                 quiet = f.Audible ? 0 : quiet + 1;
                 lock (gate)
                 {
-                    low = f.Low; high = f.High; frameAt = time.ElapsedMilliseconds;
+                    low = f.Low; high = f.High; frameAt = time.ElapsedMilliseconds; frameCount++;
                     if (f.Kick > 0.4f) { kick = f.Kick; kickAt = frameAt; }
+                    Monitor.PulseAll(gate);
                     // En silencio se deja de transmitir para no gastar batería.
                     if (!cfg.DualSense || quiet >= QuietFrames) return;
-                    while (queue.Count >= 4) queue.Dequeue(); // mejor perder un trozo que acumular retraso
+                    while (queue.Count >= MaxQueue) { queue.Dequeue(); DualSenseDropped++; } // mejor perder un trozo que acumular retraso
                     queue.Enqueue(f.Samples);
-                    Monitor.Pulse(gate);
                 }
             });
             long check = time.ElapsedMilliseconds;
@@ -103,13 +111,14 @@ sealed class Engine
                 float[] d;
                 int n = source.Read(out d);
                 if (n > 0) processor.Process(d, n);
-                else { Level *= 0.98f; Thread.Sleep(2); }
+                else { Level *= 0.98f; source.Wait(); }
             }
         }
     }
 
     void DualSenseLoop()
     {
+        AudioPriority();
         DualSense pad = null;
         double phase = 0;
         bool wasTesting = false;
@@ -205,7 +214,9 @@ sealed class Engine
     {
         var kind = new Xbox.Kind[4];
         float lastLow = 0, lastHigh = 0;
-        long probeAt = 0, sentAt = 0;
+        long probeAt = 0, sentAt = 0, decayAt = 0;
+        int seen = 0;
+        AudioPriority();
         while (!stop)
         {
             long now = time.ElapsedMilliseconds;
@@ -232,13 +243,18 @@ sealed class Engine
             }
 
             float l, h;
-            if (Testing) { l = 0.7f; h = 0.7f; }
+            if (Testing) { l = 0.7f; h = 0.7f; Thread.Sleep(XboxFallMs); }
             else lock (gate)
             {
+                // Despierta en cuanto hay sonido nuevo, en vez de mirar cada 20 ms.
+                if (frameCount == seen) Monitor.Wait(gate, XboxFallMs);
+                seen = frameCount;
+                now = time.ElapsedMilliseconds;
                 bool fresh = now - frameAt < StaleMs;
                 // Caída suave: a los motores les sienta mal encenderse y apagarse cada 10 ms.
-                l = Math.Max(fresh ? low : 0, lastLow * 0.75f);
-                h = Math.Max(fresh ? high : 0, lastHigh * 0.75f);
+                float decay = (float)Math.Pow(0.75, (now - decayAt) / 20.0);
+                l = Math.Max(fresh ? low : 0, lastLow * decay);
+                h = Math.Max(fresh ? high : 0, lastHigh * decay);
             }
             if (l < 0.02f) l = 0;
             if (h < 0.02f) h = 0;
@@ -246,12 +262,14 @@ sealed class Engine
             bool active = l > 0 || h > 0;
             bool changed = Math.Abs(l - lastLow) > 0.03f || Math.Abs(h - lastHigh) > 0.03f || (!active && (lastLow > 0 || lastHigh > 0));
             // Sin vibración propia no se escribe nada, para no apagar la del juego.
+            // Un golpe sale enseguida; las bajadas esperan, para no saturar el Bluetooth.
+            bool rise = l > lastLow + 0.03f || h > lastHigh + 0.03f;
+            if (changed && now - sentAt < (rise ? XboxRiseMs : XboxFallMs)) changed = false;
             if (changed || (active && now - sentAt > RefreshMs))
             {
                 SetAll(kind, l, h);
-                lastLow = l; lastHigh = h; sentAt = now;
+                lastLow = l; lastHigh = h; sentAt = decayAt = now;
             }
-            Thread.Sleep(20);
         }
         if (lastLow > 0 || lastHigh > 0) SetAll(kind, 0, 0);
     }
