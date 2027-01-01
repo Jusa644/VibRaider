@@ -11,7 +11,7 @@ Vibration for DualSense (PS5) and Xbox controllers over Bluetooth on Windows.
 
 <a href="../../releases/latest"><img src="logo/download.svg" width="340" alt="Free download"></a>
 
-[Usage](#usage) · [Compatibility](#compatibility) · [Help](#help-and-support)
+[Usage](#usage) · [Updates](#updates) · [Compatibility](#compatibility) · [Help](#help-and-support)
 
 </div>
 
@@ -53,6 +53,19 @@ The program is in Spanish if Windows is in Spanish, and in English otherwise.
 Recoil only happens when R2 is pressed **and** an impact is heard at the same time.
 
 > The program is not signed, so Windows may show a warning when you open it. If you prefer, review the code and build it yourself.
+
+## Updates
+
+| Version | What's new |
+|---|---|
+| **1.0.1** | ARC Raiders profile (experimental), "Audio from" selector to choose the sound output, and lower latency on Xbox controllers |
+| 1.0.0 | First version |
+
+**[See all versions and downloads](../../releases)**
+
+To update, close VibRaider and replace your `VibRaider.exe` with the new one. Keep it in the same folder and your settings stay.
+
+**In development:** an experimental beta that uses AI, running locally, to improve sound detection. It focuses on ARC Raiders, and I later want to work on a "general" version for all games. No release date yet.
 
 ## Compatibility
 

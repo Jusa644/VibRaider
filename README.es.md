@@ -11,7 +11,7 @@ Vibración para DualSense (PS5) y Xbox por Bluetooth en Windows.
 
 <a href="../../releases/latest"><img src="logo/descargar.svg" width="340" alt="Descargar gratis"></a>
 
-[Cómo se usa](#uso) · [Compatibilidad](#compatibilidad) · [Ayuda](#ayuda-y-apoyo)
+[Cómo se usa](#uso) · [Actualizaciones](#actualizaciones) · [Compatibilidad](#compatibilidad) · [Ayuda](#ayuda-y-apoyo)
 
 </div>
 
@@ -51,6 +51,19 @@ Escucha el sonido de Windows, lo convierte en vibración y se la manda al mando.
 El retroceso solo salta si R2 está apretado **y** suena un golpe a la vez.
 
 > El programa no está firmado, así que Windows puede mostrar un aviso al abrirlo. Si prefieres no fiarte, revisa el código y compílalo tú.
+
+## Actualizaciones
+
+| Versión | Novedades |
+|---|---|
+| **1.0.1** | Perfil ARC Raiders (experimental), selector «Audio de» para elegir la salida de sonido y menos retraso en mandos de Xbox |
+| 1.0.0 | Primera versión |
+
+**[Ver todas las versiones y descargas](../../releases)**
+
+Para actualizar, cierra VibRaider y cambia tu `VibRaider.exe` por el nuevo. Si lo dejas en la misma carpeta, conservas tus ajustes.
+
+**En desarrollo:** una beta experimental que usa IA de forma local para mejorar la detección del audio. Está enfocada en ARC Raiders, y después quiero trabajar en una versión «general» para todos los juegos. Todavía no tiene fecha.
 
 ## Compatibilidad
 
