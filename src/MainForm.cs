@@ -25,7 +25,7 @@ sealed class MainForm : Form
         Controls.Add(new Label { Text = L.T("Perfil", "Profile"), Left = 16, Top = 99, Width = 60, Height = 18 });
         var profile = new ComboBox { Left = 80, Top = 95, Width = 344, DropDownStyle = ComboBoxStyle.DropDownList };
         profile.Items.Add(L.T("General (cualquier juego)", "General (any game)"));
-        profile.Items.Add(L.T("ARC Raiders (pasos, disparos y explosiones)", "ARC Raiders (footsteps, shots and explosions)"));
+        profile.Items.Add("ARC Raiders");
         profile.SelectedIndex = cfg.Arc ? 1 : 0;
         profile.SelectedIndexChanged += delegate { cfg.Arc = profile.SelectedIndex == 1; };
         Controls.Add(profile);
