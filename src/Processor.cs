@@ -77,7 +77,8 @@ sealed class Processor
 {
     public const int InputRate = 48000, OutputRate = 3000;
     const int Step = InputRate / OutputRate;
-    const double HighLimit = 800;
+    const double HighLimit = 800, PadLimit = 0.25, XboxLimit = 0.5; // potencia sostenida que permite la protección
+    const int RestAfter = 2 * InputRate;
     const double RumbleHz = 65, RumbleBand = 60;
     static readonly double RumbleRate = 1 - Math.Exp(-1 / (0.080 * InputRate));
     static readonly double HoldDecay = Math.Exp(-1 / (0.060 * InputRate));
@@ -85,11 +86,11 @@ sealed class Processor
     readonly Settings cfg;
     readonly Action<HapticFrame> output;
     Filter4 lowL, lowR, highLpL, highHpL, highLpR, highHpR;
-    readonly Attack attack = new Attack();
-    readonly Impact impact = new Impact();
-    readonly Filter4 sub = new Filter4(false, RumbleBand);
+    Attack attack; Impact impact; Filter4 sub;
+    readonly Guard padGuard = new Guard(PadLimit), xboxGuard = new Guard(XboxLimit);
     double rumble, rumblePhase, hold, peakDetail;
-    int cutoff, phase, filled;
+    double power, hardest;
+    int cutoff, phase, filled, silence;
     double env, peakHigh;
     HapticFrame frame = new HapticFrame();
 
@@ -97,6 +98,14 @@ sealed class Processor
 
     public void Process(float[] d, int frames)
     {
+        // Tras un rato en silencio total no hay nada que calcular; los filtros empiezan de cero.
+        if (Silent(d, frames))
+        {
+            if (silence >= RestAfter) { Rest(frames / (double)InputRate); return; }
+            silence += frames;
+        }
+        else silence = 0;
+        if (attack == null) { attack = new Attack(); impact = new Impact(); sub = new Filter4(false, RumbleBand); }
         if (cutoff != cfg.Cutoff)
         {
             cutoff = cfg.Cutoff;
@@ -141,7 +150,10 @@ sealed class Processor
             double outL = l * open * gain + extra, outR = r * open * gain + extra;
             double detL = hl * detail * gain, detR = hr * detail * gain;
             peakDetail = Math.Max(peakDetail, Math.Max(Math.Abs(detL), Math.Abs(detR)));
-            sbyte ql = Quantize(outL + detL), qr = Quantize(outR + detR);
+            double strike = Math.Max(kick, hold), left = Math.Tanh(outL + detL), right = Math.Tanh(outR + detR);
+            power += (left * left + right * right) / 2; hardest = Math.Max(hardest, strike);
+            double safe = padGuard.For(strike) * 127;
+            sbyte ql = (sbyte)Math.Round(left * safe), qr = (sbyte)Math.Round(right * safe);
             frame.Samples[filled * 2] = ql;
             frame.Samples[filled * 2 + 1] = qr;
             frame.Low = Math.Max(frame.Low, (float)Math.Tanh(Math.Max(Math.Abs(outL), Math.Abs(outR))));
@@ -150,11 +162,31 @@ sealed class Processor
 
             filled = 0;
             frame.High = (float)Math.Tanh(cfg.Arc ? peakDetail : peakHigh * Open(peakHigh) * cfg.Gain);
-            peakHigh = peakDetail = 0;
+            const double Time = DualSense.Frames / (double)OutputRate;
+            double motor = Math.Max(frame.Low, frame.High); float ease = (float)xboxGuard.For(hardest);
+            padGuard.Add(power / DualSense.Frames, Time); xboxGuard.Add(motor * motor, Time);
+            frame.Low *= ease; frame.High *= ease;
+            peakHigh = peakDetail = power = hardest = 0;
             var done = frame;
             frame = new HapticFrame();
             output(done);
         }
+    }
+
+    static bool Silent(float[] d, int frames)
+    {
+        for (int i = 0; i < frames * 2; i++) if (d[i] != 0) return false;
+        return true;
+    }
+
+    void Rest(double seconds)
+    {
+        if (attack != null)
+        {
+            attack = null; impact = null; sub = null; cutoff = 0;
+            env = hold = rumble = peakHigh = peakDetail = power = hardest = 0; phase = filled = 0; frame = new HapticFrame();
+        }
+        padGuard.Add(0, seconds); xboxGuard.Add(0, seconds);
     }
 
     double Open(double level) { return Math.Max(0, Math.Min(1, level / cfg.Gate - 1)); }

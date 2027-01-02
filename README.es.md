@@ -56,7 +56,8 @@ El retroceso solo salta si R2 está apretado **y** suena un golpe a la vez.
 
 | Versión | Novedades |
 |---|---|
-| **1.0.1** | Perfil ARC Raiders (experimental), selector «Audio de» para elegir la salida de sonido y menos retraso en mandos de Xbox |
+| **1.0.2** | Protección de los motores, vibración más suave cuando el Bluetooth se satura y menos consumo en reposo. **Aún sin probar en un mando real** |
+| 1.0.1 | Perfil ARC Raiders (experimental), selector «Audio de» para elegir la salida de sonido y menos retraso en mandos de Xbox |
 | 1.0.0 | Primera versión |
 
 **[Ver todas las versiones y descargas](../../releases)**
@@ -69,7 +70,7 @@ Para actualizar, cierra VibRaider y cambia tu `VibRaider.exe` por el nuevo. Si l
 
 | Mando | Vibración | Gatillos | Estado |
 |---|---|---|---|
-| DualSense por Bluetooth | Háptica estéreo | Sí | Vibración probada en ARC Raiders. Gatillos **sin probar** en un mando real |
+| DualSense por Bluetooth | Háptica estéreo | Sí | Vibración probada en ARC Raiders con la 1.0.1. Gatillos **sin probar** en un mando real |
 | DualSense Edge por Bluetooth | Háptica estéreo | Sí | **Sin probar** |
 | Xbox por Bluetooth | Dos motores, grave y agudo | No | **Sin probar** en un mando real |
 | Xbox Series por cable | Dos motores, grave y agudo | No | Vibración probada fuera del juego |
@@ -91,6 +92,8 @@ Hace falta Windows 10 u 11 de 64 bits.
 - Con auriculares Bluetooth el sonido llega más tarde que la vibración. Para que coincidan, usa auriculares con cable o con receptor USB.
 - Escucha todo lo que suena en la salida elegida: la música o un chat de voz también pueden hacer vibrar el mando.
 - Si el juego envía su propia vibración al mando de Xbox o sus propios efectos a los gatillos, compite con el programa. Desactiva uno de los dos.
+- Si la vibración es muy fuerte durante muchos segundos seguidos, el programa la baja poco a poco para cuidar los motores. Reduce el esfuerzo, pero no puede descartar el desgaste.
+- Los auriculares Bluetooth y un Wi-Fi de 2,4 GHz muy cargado pueden competir con el mando por la señal y causar pequeños cortes.
 - Si el programa se cierra a la fuerza, los gatillos pueden quedarse duros hasta que apagues y enciendas el mando.
 
 ## Juegos con anti-cheat

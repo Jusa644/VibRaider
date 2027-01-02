@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -22,7 +21,7 @@ sealed class Engine
     readonly Settings cfg;
     readonly Stopwatch time = Stopwatch.StartNew();
     readonly object gate = new object();
-    readonly Queue<sbyte[]> queue = new Queue<sbyte[]>();
+    readonly FrameQueue queue = new FrameQueue(MaxQueue);
     float low, high;              // protegidos por gate
     long frameAt = -1000;         // protegido por gate
     int frameCount;               // protegido por gate
@@ -35,7 +34,7 @@ sealed class Engine
     public volatile string DualSenseStatus = "...", XboxStatus = "...", AudioStatus = "...";
     public volatile string TriggerFeedback = "";
     public volatile int TriggerWrites;
-    public volatile float Level;
+    public volatile float Level, SlowestSend; // SlowestSend: ms, diagnóstico
     public volatile int DualSenseSent, DualSenseFailed, DualSenseDropped, XboxSent, XboxFailed;
 
     public Engine(Settings s) { cfg = s; }
@@ -99,8 +98,7 @@ sealed class Engine
                     Monitor.PulseAll(gate);
                     // En silencio se deja de transmitir para no gastar batería.
                     if (!cfg.DualSense || quiet >= QuietFrames) return;
-                    while (queue.Count >= MaxQueue) { queue.Dequeue(); DualSenseDropped++; } // mejor perder un trozo que acumular retraso
-                    queue.Enqueue(f.Samples);
+                    if (queue.Add(f.Samples)) DualSenseDropped++; // mejor acortar un trozo que acumular retraso
                 }
             });
             long check = time.ElapsedMilliseconds;
@@ -160,12 +158,15 @@ sealed class Engine
             else lock (gate)
             {
                 if (queue.Count == 0) Monitor.Wait(gate, 50);
-                if (queue.Count > 0) s = queue.Dequeue();
+                if (queue.Count > 0) s = queue.Take();
             }
             wasTesting = testing;
             if (s == null) continue;
 
-            if (pad.Send(s)) DualSenseSent++;
+            double before = time.Elapsed.TotalMilliseconds;
+            bool sent = pad.Send(s);
+            SlowestSend = Math.Max(SlowestSend, (float)(time.Elapsed.TotalMilliseconds - before));
+            if (sent) DualSenseSent++;
             else
             {
                 DualSenseFailed++;

@@ -62,8 +62,8 @@ sealed class MainForm : Form
         Controls.Add(test);
 
         tray.Icon = LoadIcon(SystemInformation.SmallIconSize); tray.Text = Text;
-        tray.DoubleClick += delegate { Show(); WindowState = FormWindowState.Normal; tray.Visible = false; Activate(); };
-        Resize += delegate { if (WindowState == FormWindowState.Minimized) { tray.Visible = true; Hide(); } };
+        tray.DoubleClick += delegate { Show(); WindowState = FormWindowState.Normal; tray.Visible = false; timer.Start(); Activate(); };
+        Resize += delegate { if (WindowState == FormWindowState.Minimized) { tray.Visible = true; Hide(); timer.Stop(); } };
         timer.Tick += delegate
         {
             status.Text = "DualSense: " + engine.DualSenseStatus + "\nXbox: " + engine.XboxStatus + "\nAudio: " + engine.AudioStatus;

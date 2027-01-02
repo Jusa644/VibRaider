@@ -9,7 +9,7 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("VibRaider")]
 [assembly: AssemblyDescription("Audio-driven vibration for DualSense and Xbox controllers over Bluetooth")]
 [assembly: AssemblyCopyright("MIT License")]
-[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyVersion("1.0.2.0")]
 
 static class Program
 {

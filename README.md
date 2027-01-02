@@ -58,7 +58,8 @@ Recoil only happens when R2 is pressed **and** an impact is heard at the same ti
 
 | Version | What's new |
 |---|---|
-| **1.0.1** | ARC Raiders profile (experimental), "Audio from" selector to choose the sound output, and lower latency on Xbox controllers |
+| **1.0.2** | Motor protection, smoother vibration when Bluetooth is saturated, and lower CPU use when idle. **Not yet tried on a real controller** |
+| 1.0.1 | ARC Raiders profile (experimental), "Audio from" selector to choose the sound output, and lower latency on Xbox controllers |
 | 1.0.0 | First version |
 
 **[See all versions and downloads](../../releases)**
@@ -71,7 +72,7 @@ To update, close VibRaider and replace your `VibRaider.exe` with the new one. Ke
 
 | Controller | Vibration | Triggers | Status |
 |---|---|---|---|
-| DualSense over Bluetooth | Stereo haptics | Yes | Vibration tested in ARC Raiders. Triggers **untested** on a real controller |
+| DualSense over Bluetooth | Stereo haptics | Yes | Vibration tested in ARC Raiders with 1.0.1. Triggers **untested** on a real controller |
 | DualSense Edge over Bluetooth | Stereo haptics | Yes | **Untested** |
 | Xbox over Bluetooth | Two motors, low and high | No | **Untested** on a real controller |
 | Xbox Series over USB | Two motors, low and high | No | Vibration tested outside the game |
@@ -93,6 +94,8 @@ Do you have a controller from another brand? [Open an issue](https://github.com/
 - With Bluetooth headphones, sound arrives later than vibration. To keep them together, use wired headphones or a USB dongle.
 - It listens to everything that plays on the selected output, so music or voice chat can also make the controller vibrate.
 - If the game sends its own vibration to the Xbox controller or its own trigger effects, it competes with this program. Disable one of them.
+- If vibration stays very strong for many seconds in a row, the program slowly eases it off to look after the motors. It reduces strain but cannot rule out wear.
+- Bluetooth headphones and a busy 2.4 GHz Wi-Fi can compete with the controller for the signal and cause small gaps.
 - If the program is forced to close, the triggers may stay stiff until you turn the controller off and on.
 
 ## Games with anti-cheat

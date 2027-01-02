@@ -83,6 +83,7 @@ sealed class Loopback : IDisposable
     float[] buffer = new float[0];
     readonly AutoResetEvent ready = new AutoResetEvent(false);
     bool eventsWork;
+    int idle;
     public readonly string DeviceId;
 
     static IMMDevice Default()
@@ -183,11 +184,11 @@ sealed class Loopback : IDisposable
         finally { Marshal.FreeHGlobal(f); Marshal.ReleaseComObject(dev); }
     }
 
-    // Espera a que Windows avise de que hay sonido. Hasta el primer aviso se consulta cada
-    // pocos ms, porque las versiones antiguas de Windows 10 no avisan al escuchar la salida.
+    // Espera a que Windows avise de que hay sonido. Hasta el primer aviso se consulta cada pocos
+    // ms, porque las versiones antiguas de Windows 10 no avisan; si no suena nada, con más calma.
     public void Wait()
     {
-        if (ready.WaitOne(eventsWork ? 20 : 2)) eventsWork = true;
+        if (ready.WaitOne(eventsWork ? 20 : idle < 100 ? 2 : 10)) eventsWork = true; else idle++;
     }
 
     // Devuelve cuántas muestras estéreo hay en data (0 = nada pendiente).
@@ -196,6 +197,7 @@ sealed class Loopback : IDisposable
         data = buffer;
         uint n; capture.GetNextPacketSize(out n);
         if (n == 0) return 0;
+        idle = 0;
         IntPtr p; uint flags; long a, b;
         capture.GetBuffer(out p, out n, out flags, out a, out b);
         if (buffer.Length < n * 2) buffer = new float[n * 2];

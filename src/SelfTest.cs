@@ -55,6 +55,44 @@ static class SelfTest
         return Math.Sqrt(sum / n);
     }
 
+    // Un tono fuerte sin parar debe ir bajando; un golpe en medio, salir entero; y al descansar, volver.
+    static void Protection()
+    {
+        double sum = 0, xb = 0; int n = 0, peak = 0;
+        var p = new Processor(new Settings { Gain = 20 }, delegate(HapticFrame f) { foreach (sbyte x in f.Samples) { sum += x * x; n++; peak = Math.Max(peak, Math.Abs((int)x)); } xb = Math.Max(xb, f.Low); });
+        Func<double, double, double> play = delegate(double seconds, double amp)
+        {
+            sum = 0; n = 0; peak = 0; xb = 0; var d = new float[960];
+            for (int b = 0; b < seconds * 100; b++) { for (int i = 0; i < 480; i++) d[i * 2] = d[i * 2 + 1] = (float)(amp * Math.Sin(2 * Math.PI * 60 * (b * 480 + i) / 48000.0)); p.Process(d, 480); }
+            return n == 0 ? 0 : Math.Sqrt(sum / n);
+        };
+        double first = play(1, 0.3); play(40, 0.3); double tired = play(1, 0.3); double motor = xb;
+        Check("protección: baja poco a poco y nunca a menos de la mitad", tired < 0.85 * first && tired > 0.45 * first);
+        Check("protección: también en los motores de Xbox", motor < 0.85 && motor > 0.45);
+        play(0.3, 0); play(0.05, 0.9); Check("protección: un golpe corto sale entero", peak > 120);
+        play(30, 0); Check("protección: se recupera al descansar", play(1, 0.3) > 0.97 * first);
+        bool any = play(10, 0) != 0 || n == 0; play(0.2, 0.3); Check("vuelve a vibrar después de un silencio largo", any && peak > 100);
+    }
+
+    // Con el mando recibiendo un 10 % más lento, nada de saltos y los golpes siguen ahí.
+    static void Gaps()
+    {
+        var q = new FrameQueue(4); int cut = 0, longest = 0, jump = 0, last = 0, peaks = 0; double owed = 0;
+        for (int b = 0; b < 1000; b++)
+        {
+            var s = new sbyte[64]; bool hit = b % 20 == 10;
+            for (int i = 0; i < 32; i++) s[i * 2] = s[i * 2 + 1] = (sbyte)((hit ? 120 : 30) * Math.Sin(Math.PI * i / 32));
+            if (q.Add(s)) cut++;
+            longest = Math.Max(longest, q.Count); owed += 0.9;
+            while (owed >= 1 && q.Count > 0) { owed--; bool top = false; foreach (sbyte x in q.Take()) { jump = Math.Max(jump, Math.Abs(x - last)); last = x; top |= x > 110; } if (top) peaks++; }
+        }
+        Check("Bluetooth lento: no acumula retraso (" + longest + " bloques)", longest <= 4 && cut > 50);
+        Check("Bluetooth lento: llegan todos los golpes (" + peaks + " de 50)", peaks >= 49);
+        Check("Bluetooth lento: sin saltos (" + jump + ")", jump < 25);
+        q.Clear(); bool noticed = false; for (int i = 0; i < 10; i++) noticed |= q.Add(new sbyte[64]);
+        Check("lo mudo se acorta sin contar como corte", !noticed && q.Count <= 2);
+    }
+
     public static int Run(string file)
     {
         log = new StringBuilder(); failed = 0;
@@ -111,6 +149,8 @@ static class SelfTest
         p.Process(d, 4800);
         Check("se recupera de audio corrupto", bad > 0 && after > 0.5f);
 
+        Protection();
+        Gaps();
         Check("cuantización sin desbordar", Processor.Quantize(1e9) == 127 && Processor.Quantize(-1e9) == -127);
         Check("motor de Xbox sin desbordar", Xbox.Motor(2f) == 65535 && Xbox.Motor(-1f) == 0);
         Check("ignora mandos virtuales", Xbox.Classify(0x28DE, 0x11FF) == Xbox.Kind.Virtual && Xbox.Classify(0x045E, 0x028E) == Xbox.Kind.Virtual);
