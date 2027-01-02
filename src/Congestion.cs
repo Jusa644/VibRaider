@@ -1,16 +1,22 @@
 sealed class Congestion
 {
     const int Window = 500;
+    const int Forget = 5000;
     int total, cut;
-    public bool Active { get; private set; }
+    long last;
+    bool on;
 
-    public void Add(bool shortened)
+    public bool Active(long now) { return on && now - last < Forget; }
+
+    public void Add(bool shortened, long now)
     {
+        if (now - last >= Forget) Reset();
+        last = now;
         total++; if (shortened) cut++;
         if (total < Window) return;
-        Active = cut >= Window * (Active ? 0.01 : 0.03);
+        on = cut >= Window * (on ? 0.01 : 0.03);
         total = cut = 0;
     }
 
-    public void Reset() { total = cut = 0; Active = false; }
+    public void Reset() { total = cut = 0; on = false; }
 }

@@ -19,6 +19,7 @@ sealed class Settings
     Tuning other = Default;
     public volatile string Ignore = "";
     public volatile string Audio = "";
+    public volatile int Delay = 0;
     public volatile bool DualSense = true, Xbox = true, Triggers = false;
 
     public static Settings Parse(string text)
@@ -35,7 +36,8 @@ sealed class Settings
             if (key == "ignore") s.Ignore = val;
             if (float.TryParse(val, NumberStyles.Float, CultureInfo.InvariantCulture, out f) && !float.IsNaN(f))
             {
-                if (key.StartsWith("arc_")) { own = true; Read(ref arc, key.Substring(4), f); }
+                if (key == "delay") s.Delay = (int)Clamp(f, 0, 400);
+                else if (key.StartsWith("arc_")) { own = true; Read(ref arc, key.Substring(4), f); }
                 else Read(ref general, key, f);
             }
             else if (bool.TryParse(val, out b))
@@ -70,8 +72,8 @@ sealed class Settings
     public override string ToString()
     {
         return string.Format(CultureInfo.InvariantCulture,
-            "{0}{1}dualsense={2}\nxbox={3}\ntriggers={4}\nprofile={5}\naudio={6}\nignore={7}\n",
-            Write("", Arc ? other : Now), Write("arc_", Arc ? Now : other), DualSense, Xbox, Triggers, Arc ? "arc" : "general", Audio, Ignore);
+            "{0}{1}dualsense={2}\nxbox={3}\ntriggers={4}\nprofile={5}\naudio={6}\nignore={7}\ndelay={8}\n",
+            Write("", Arc ? other : Now), Write("arc_", Arc ? Now : other), DualSense, Xbox, Triggers, Arc ? "arc" : "general", Audio, Ignore, Delay);
     }
 
     static string Write(string name, Tuning t)
@@ -86,16 +88,17 @@ sealed class Settings
         catch (UnauthorizedAccessException) { return new Settings(); }
     }
 
-    public void Save(string path)
+    public bool Save(string path)
     {
         try
         {
             string fresh = path + ".nuevo";
             File.WriteAllText(fresh, ToString());
             if (File.Exists(path)) File.Replace(fresh, path, null); else File.Move(fresh, path);
+            return true;
         }
-        catch (IOException) { }
-        catch (UnauthorizedAccessException) { }
+        catch (IOException) { return false; }
+        catch (UnauthorizedAccessException) { return false; }
     }
 
     static float Clamp(float x, float min, float max) { return Math.Max(min, Math.Min(max, x)); }

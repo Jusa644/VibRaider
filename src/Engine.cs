@@ -38,16 +38,17 @@ sealed class Engine
     public volatile float Level;
     public volatile bool DualSenseOn, XboxOn, AudioOn;
     public volatile float SlowestSend, LongestGap;
+    public volatile int SlowSends;
     public volatile int DualSenseSent, DualSenseFailed, DualSenseDropped, XboxSent, XboxFailed;
 
-    public bool Congested { get { lock (gate) return congestion.Active; } }
+    public bool Congested { get { lock (gate) return congestion.Active(time.ElapsedMilliseconds); } }
 
     public Engine(Settings s) { cfg = s; }
 
     public void Start()
     {
         timeBeginPeriod(1);
-        watch = new Timer(delegate { string name = cfg.Ignore; if (name != "") ignoredApp = AppAudio.Root(name); }, null, 2000, 2000);
+        watch = new Timer(delegate { string name = cfg.Ignore; if (name != "") ignoredApp = AppAudio.Root(name, ignoredApp); }, null, 2000, 2000);
         threads = new[] { new Thread(AudioLoop), new Thread(DualSenseLoop), new Thread(XboxLoop) };
         foreach (var t in threads)
         {
@@ -81,7 +82,7 @@ sealed class Engine
             catch (Exception e)
             {
                 AudioOn = false;
-                AudioStatus = L.T("reintentando: ", "retrying: ") + e.Message.Trim();
+                AudioStatus = Loopback.Explain(e);
                 Level = 0;
                 Thread.Sleep(1000);
             }
@@ -91,7 +92,7 @@ sealed class Engine
     void Listen()
     {
         string wanted = cfg.Audio, ignored = cfg.Ignore;
-        uint app = ignoredApp = AppAudio.Root(ignored);
+        uint app = ignoredApp = AppAudio.Root(ignored, ignoredApp);
         bool without = app != 0;
         using (var source = Open(wanted, app, ref without))
         {
@@ -102,7 +103,8 @@ sealed class Engine
                 : L.T("la salida elegida no está; escuchando la de Windows", "selected output not found; using the Windows output");
             AudioOn = true;
             int quiet = QuietFrames;
-            var processor = new Processor(cfg, delegate(HapticFrame f)
+            var line = new DelayLine();
+            Action<HapticFrame> deliver = delegate(HapticFrame f)
             {
                 Level = Math.Max(f.Low, f.High);
                 quiet = f.Audible ? 0 : quiet + 1;
@@ -115,9 +117,11 @@ sealed class Engine
                     if (!cfg.DualSense || quiet >= QuietFrames) return;
                     bool cut = queue.Add(f.Samples);
                     if (cut) DualSenseDropped++;
-                    congestion.Add(cut);
+                    congestion.Add(cut, frameAt);
                 }
-            });
+            };
+            Action release = delegate { HapticFrame f; while ((f = line.Take(time.ElapsedMilliseconds, cfg.Delay)) != null) deliver(f); };
+            var processor = new Processor(cfg, delegate(HapticFrame f) { line.Add(f, time.ElapsedMilliseconds); release(); });
             long check = time.ElapsedMilliseconds;
             while (!stop)
             {
@@ -131,6 +135,7 @@ sealed class Engine
                 int n = source.Read(out d);
                 if (n > 0) processor.Process(d, n);
                 else { Level *= 0.98f; source.Wait(); }
+                release();
             }
         }
     }
@@ -199,7 +204,8 @@ sealed class Engine
 
             double before = time.Elapsed.TotalMilliseconds;
             bool sent = pad.Send(s);
-            SlowestSend = Math.Max(SlowestSend, (float)(time.Elapsed.TotalMilliseconds - before));
+            float took = (float)(time.Elapsed.TotalMilliseconds - before);
+            SlowestSend = Math.Max(SlowestSend, took); if (took > 8) SlowSends++;
             if (sent) DualSenseSent++;
             else
             {

@@ -117,6 +117,18 @@ sealed class Loopback : IDisposable
         return list;
     }
 
+    public static string Explain(Exception e)
+    {
+        switch ((uint)e.HResult)
+        {
+            case 0x88890004: return L.T("la salida ha cambiado; reconectando", "the output changed; reconnecting");
+            case 0x80070490: return L.T("no hay ninguna salida de sonido", "no sound output found");
+            case 0x88890010: return L.T("el sonido de Windows no responde", "Windows audio is not responding");
+            case 0x8889000A: return L.T("otro programa usa la salida en exclusiva", "another app is using the output exclusively");
+            default: return L.T("fallo de sonido; reintentando (0x", "sound error; retrying (0x") + e.HResult.ToString("X8") + ")";
+        }
+    }
+
     public static List<uint> Sounding()
     {
         var pids = new List<uint>();
@@ -181,9 +193,7 @@ sealed class Loopback : IDisposable
         try
         {
             dev.GetId(out DeviceId);
-            object o; Guid iid = typeof(IAudioClient).GUID;
-            dev.Activate(ref iid, 23, IntPtr.Zero, out o);
-            client = (IAudioClient)o;
+            client = Client(DeviceId);
             Begin();
         }
         catch { Dispose(); throw; }
@@ -196,18 +206,31 @@ sealed class Loopback : IDisposable
         catch { Dispose(); throw; }
     }
 
-    void Begin()
+    public static IntPtr Format()
     {
         IntPtr f = Marshal.AllocHGlobal(18);
+        Marshal.WriteInt16(f, 0, 3);
+        Marshal.WriteInt16(f, 2, 2);
+        Marshal.WriteInt32(f, 4, Processor.InputRate);
+        Marshal.WriteInt32(f, 8, Processor.InputRate * 8);
+        Marshal.WriteInt16(f, 12, 8);
+        Marshal.WriteInt16(f, 14, 32);
+        Marshal.WriteInt16(f, 16, 0);
+        return f;
+    }
+
+    public static IAudioClient Client(string id)
+    {
+        IMMDevice d = Find(id);
+        try { object o; Guid iid = typeof(IAudioClient).GUID; d.Activate(ref iid, 23, IntPtr.Zero, out o); return (IAudioClient)o; }
+        finally { Marshal.ReleaseComObject(d); }
+    }
+
+    void Begin()
+    {
+        IntPtr f = Format();
         try
         {
-            Marshal.WriteInt16(f, 0, 3);
-            Marshal.WriteInt16(f, 2, 2);
-            Marshal.WriteInt32(f, 4, Processor.InputRate);
-            Marshal.WriteInt32(f, 8, Processor.InputRate * 8);
-            Marshal.WriteInt16(f, 12, 8);
-            Marshal.WriteInt16(f, 14, 32);
-            Marshal.WriteInt16(f, 16, 0);
             client.Initialize(0, LoopbackFlag | EventFlag | AutoConvert | GoodResampler, 1000000, 0, f, IntPtr.Zero);
             object o; Guid iid = typeof(IAudioCaptureClient).GUID;
             client.GetService(ref iid, out o);

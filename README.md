@@ -45,7 +45,7 @@ The program is in Spanish if Windows is in Spanish, and in English otherwise.
 
 ## The window, part by part
 
-<p align="center"><img src="docs/window.png" width="760" alt="VibRaider window with seven numbers: status, profile, audio from, ignore, test vibration, sliders and PS5 triggers"></p>
+<p align="center"><img src="docs/window.png" width="760" alt="VibRaider window with eight numbers: status, profile, audio from, ignore, delay, test vibration, sliders and PS5 triggers"></p>
 
 | | Part | What it is for |
 |---|---|---|
@@ -53,9 +53,10 @@ The program is in Spanish if Windows is in Spanish, and in English otherwise.
 | **2** | Profile | **General** works with any game. **ARC Raiders** adds soft footsteps, sharper bursts, deeper explosions and less voice vibration. Each profile remembers its own sliders |
 | **3** | Audio from | Which Windows output it listens to. By default it follows the one you are using. With mixers that create their own outputs, such as SteelSeries Sonar, choose the game channel |
 | **4** | Ignore | Leaves out the sound of one program, such as music or voice chat. See its [limits](#limitations) |
-| **5** | Test vibration | Vibrates the left side first, then the right. Use it to check the controller without opening the game |
-| **6** | Sliders | Change how the vibration feels. **Reset** returns those of the selected profile to their initial values |
-| **7** | PS5 triggers | Resistance in L2 and R2, and recoil in R2 when it is pressed **and** an impact is heard at the same time. This is experimental: [keep them off when playing online](#games-with-anti-cheat) |
+| **5** | Delay | Makes the vibration wait a little, up to 400 ms, to match the sound of Bluetooth headphones. **Calibrate** helps you [find the value](#bluetooth-headphones) |
+| **6** | Test vibration | Vibrates the left side first, then the right. Use it to check the controller without opening the game |
+| **7** | Sliders | Change how the vibration feels. **Reset** returns those of the selected profile to their initial values |
+| **8** | PS5 triggers | Resistance in L2 and R2, and recoil in R2 when it is pressed **and** an impact is heard at the same time. This is experimental: [keep them off when playing online](#games-with-anti-cheat) |
 
 ### How to adjust the sliders
 
@@ -68,6 +69,17 @@ Start with the initial values and move one slider at a time. You feel the change
 | Ignore quiet sounds | The minimum volume that vibrates | It vibrates all the time | You miss soft sounds, such as footsteps |
 | Impact detail | The sharp attack of shots and impacts (DualSense only) | Shots feel soft | Impacts are too sharp |
 
+### Bluetooth headphones
+
+With Bluetooth headphones, sound usually arrives later than vibration. To match them:
+
+1. Put your headphones on, connect the controller and pause any music or video.
+2. Click **Calibrate**. A tap plays every second and the controller vibrates with it.
+3. Move the slider: raise it if you feel the hit before you hear it, and lower it if you feel it after.
+4. When they match, click **Stop**. The value is saved automatically and applies to both profiles.
+
+With wired headphones or a USB dongle, you can normally leave it at 0.
+
 ### Dark mode
 
 The window uses the light or dark theme that Windows has when you open it. This example also ignores Spotify: its music no longer makes the controller vibrate, and the sound status says so.
@@ -78,12 +90,13 @@ The window uses the light or dark theme that Windows has when you open it. This 
 
 | Version | What's new |
 |---|---|
-| **1.0.3** | New window with dark mode, option to ignore the sound of one program, separate sliders for each profile, and a left/right test |
+| **1.0.4** | Delay slider with a button to calibrate it, made for Bluetooth headphones, and six fixes |
+| 1.0.3 | New window with dark mode, option to ignore the sound of one program, separate sliders for each profile, and a left/right test |
 | 1.0.2 | Motor protection, smoother vibration when Bluetooth is saturated, and lower CPU use when idle |
 | 1.0.1 | ARC Raiders profile (experimental), "Audio from" selector to choose the sound output, and lower latency on Xbox controllers |
 | 1.0.0 | First version |
 
-**1.0.2 and 1.0.3 have not been tried on a real controller yet.** The last version tested in the game is [1.0.1](https://github.com/Jusa644/VibRaider/releases/tag/v1.0.1).
+**1.0.4 has been tested in ARC Raiders** with a DualSense over Bluetooth. The delay slider and its button have only been checked without a controller.
 
 **[See all versions and downloads](../../releases)**
 
@@ -95,7 +108,7 @@ To update, close VibRaider and replace your `VibRaider.exe` with the new one. Ke
 
 | Controller | Vibration | Triggers | Status |
 |---|---|---|---|
-| DualSense over Bluetooth | Stereo haptics | Yes | Vibration tested in ARC Raiders with 1.0.1. Triggers **untested** on a real controller |
+| DualSense over Bluetooth | Stereo haptics | Yes | Vibration tested in ARC Raiders with 1.0.4. Triggers **untested** on a real controller |
 | DualSense Edge over Bluetooth | Stereo haptics | Yes | **Untested** |
 | Xbox over Bluetooth | Two motors, low and high | No | **Untested** on a real controller |
 | Xbox Series over USB | Two motors, low and high | No | Vibration tested outside the game |
@@ -114,7 +127,8 @@ Do you have a controller from another brand? [Open an issue](https://github.com/
 ## Limitations
 
 - The ARC Raiders profile only reacts to what Windows is playing. It does not know who makes a sound or where they are.
-- With Bluetooth headphones, sound arrives later than vibration. To keep them together, use wired headphones or a USB dongle.
+- With Bluetooth headphones, sound usually arrives later than vibration. You can [match them](#bluetooth-headphones) with the delay slider, or use wired headphones or a USB dongle.
+- If two DualSense controllers are connected, only one vibrates.
 - It listens to everything that plays on the selected output, so music or voice chat can also make the controller vibrate. Use **Ignore** to leave one program out.
 - With **Ignore**, vibration arrives about 40 ms later and every Windows output is heard at once, so "Audio from" is disabled. Only one program can be ignored. It has been tested on Windows 11; if your Windows does not support it, the program tells you.
 - If the game sends its own vibration to the Xbox controller or its own trigger effects, it competes with this program. Disable one of them.
@@ -160,7 +174,7 @@ Tests without a controller:
 Start-Process build\VibRaider.exe -ArgumentList '--autotest','resultado.txt' -Wait
 ```
 
-Test with the controller connected (vibrates for a second and a half and listens for 5):
+Test with the controller connected (vibrates for a second and a half, listens for 5 and turns the triggers on meanwhile):
 
 ```powershell
 Start-Process build\VibRaider.exe -ArgumentList '--diagnostico','resultado.txt' -Wait

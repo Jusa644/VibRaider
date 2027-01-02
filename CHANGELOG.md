@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.4
+
+Tried in ARC Raiders with a DualSense over Bluetooth, using "Ignore": in a session of about 10 minutes, 0.2% of the vibration had to be shortened and nothing failed to send. The delay slider and its button have only been checked without a controller.
+
+- New "Vibration delay" slider, from 0 to 400 ms, to match the sound of Bluetooth headphones. "Calibrate" plays a tap every second so you can find the value; it stops by itself after two minutes.
+- Opening VibRaider again brings up the window that is already open.
+- "Test vibration" explains why when no controller can vibrate.
+- It tells you if your settings cannot be saved in that folder.
+- The gap warning goes away once the sound stops.
+- "Ignore" keeps following the same program when several copies of it are open.
+- Sound problems are explained in plain words.
+
 ## 1.0.3
 
 Not yet tried on a real controller: checked with automated tests and by using the window.

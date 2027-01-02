@@ -88,6 +88,43 @@ static class SelfTest
         Check("lo mudo se acorta sin contar como corte", !noticed && q.Count <= 2);
     }
 
+    static void Delays()
+    {
+        foreach (int delay in new[] { 0, 10, 180, 400 })
+        {
+            var line = new DelayLine(); var sent = new System.Collections.Generic.List<HapticFrame>(); int got = 0, most = 0; bool order = true, punctual = true; HapticFrame f;
+            for (int now = 0; now < 1500; now += now < 1000 ? 10 : 20)
+            {
+                if (now < 1000) { f = new HapticFrame { Low = now }; sent.Add(f); line.Add(f, now); }
+                int together = 0;
+                while ((f = line.Take(now, delay)) != null) { order &= got < sent.Count && f == sent[got]; got++; together++; punctual &= Math.Abs(now - f.Low - delay) <= 15; }
+                most = Math.Max(most, together);
+            }
+            Check("retraso de " + delay + " ms: sale todo y a su hora", got == 100 && order && punctual && most <= 2);
+        }
+        var l = new DelayLine(); for (int now = 0; now < 400; now += 10) l.Add(new HapticFrame(), now);
+        int n = 0; while (l.Take(400, 0) != null) n++;
+        Check("retraso: al bajarlo no suelta de golpe lo viejo", n <= 4);
+    }
+
+    static void Beat()
+    {
+        foreach (bool arc in new[] { false, true })
+        {
+            int block = 0, hits = 0, since = 99, peak = 0; double late = 0;
+            var p = new Processor(new Settings { Arc = arc }, delegate(HapticFrame f)
+            {
+                int top = 0; foreach (sbyte x in f.Samples) top = Math.Max(top, Math.Abs((int)x));
+                double at = ++block * DualSense.Frames / (double)Processor.OutputRate; peak = Math.Max(peak, top);
+                if (top > 40 && since > 30) { hits++; late = Math.Max(late, at % 1 - 0.3); }
+                since = top > 40 ? 0 : since + 1;
+            });
+            var d = new float[960];
+            for (long n = 0; n < 4 * 48000; ) { for (int i = 0; i < 480; i++) d[i * 2] = d[i * 2 + 1] = (float)Metronome.Sample(n++); p.Process(d, 480); }
+            Check("calibrar: un golpe claro por segundo" + (arc ? " (ARC)" : ""), hits == 4 && peak > 90 && late > 0 && late < 0.025);
+        }
+    }
+
     public static int Run(string file)
     {
         log = new StringBuilder(); failed = 0;
@@ -165,10 +202,11 @@ static class SelfTest
 
         var apps = new System.Collections.Generic.Dictionary<uint, AppAudio.App>();
         apps[5] = new AppAudio.App { Parent = 1, Name = "Discord" }; apps[6] = new AppAudio.App { Parent = 5, Name = "Discord" }; apps[7] = new AppAudio.App { Parent = 5, Name = "discord" }; apps[3] = new AppAudio.App { Parent = 1, Name = "Discord" };
-        Check("encuentra el proceso principal de un programa", AppAudio.Root(apps, "discord") == 5 && AppAudio.Root(apps, "Spotify") == 0);
+        Check("encuentra el proceso principal de un programa", AppAudio.Root(apps, "discord", 0) == 5 && AppAudio.Root(apps, "Spotify", 5) == 0);
+        Check("ignorar: con dos copias abiertas no salta de una a otra", AppAudio.Root(apps, "Discord", 3) == 3 && AppAudio.Root(apps, "Discord", 6) == 5 && AppAudio.Root(apps, "Discord", 99) == 5);
         apps[10] = new AppAudio.App { Parent = 1, Name = "steam" }; apps[11] = new AppAudio.App { Parent = 10, Name = "Juego" }; apps[12] = new AppAudio.App { Parent = 10, Name = "steamwebhelper" };
         apps[20] = new AppAudio.App { Parent = 1, Name = "ms-teams" }; apps[21] = new AppAudio.App { Parent = 20, Name = "msedgewebview2" }; apps[22] = new AppAudio.App { Parent = 21, Name = "msedgewebview2" }; apps[23] = new AppAudio.App { Parent = 99, Name = "msedgewebview2" };
-        Check("ignorar: no ofrece lo que abre juegos", AppAudio.Owner(apps, 10) == null && AppAudio.Owner(apps, 11) == "Juego" && AppAudio.Root("steam") == 0 && AppAudio.Root("explorer") == 0);
+        Check("ignorar: no ofrece lo que abre juegos", AppAudio.Owner(apps, 10) == null && AppAudio.Owner(apps, 11) == "Juego" && AppAudio.Root("steam", 0) == 0 && AppAudio.Root("explorer", 0) == 0);
         Check("ignorar: el sonido de una ventana web es de su aplicación", AppAudio.Owner(apps, 22) == "ms-teams" && AppAudio.Owner(apps, 23) == null);
         Check("ignorar: nombres normales", AppAudio.Show("msedge") == "Microsoft Edge" && AppAudio.Show("otro") == "otro");
         Check("la prueba va de izquierda a derecha", Engine.Side(0) == 0 && Engine.Side(699) == 0 && Engine.Side(750) == 1 && Engine.Side(800) == 2 && Engine.Side(Engine.TestMs) == 2);
@@ -178,15 +216,25 @@ static class SelfTest
         {
             new Settings { Gain = 3 }.Save(set); new Settings { Gain = 8 }.Save(set);
             Check("ajustes: se guardan sin dejar restos", Settings.Load(set).Gain == 8 && Directory.GetFiles(dir).Length == 1);
+            Check("ajustes: avisa si no se pueden guardar", new Settings().Save(set) && !new Settings().Save(Path.Combine(dir, "no-existe", "ajustes.txt")) && !new Settings().Save(dir));
         }
         finally { Directory.Delete(dir, true); }
         Check("lista los programas abiertos", AppAudio.Running().Count > 5);
 
-        var busy = new Congestion(); bool early = false;
-        for (int i = 0; i < 500; i++) { early |= busy.Active; busy.Add(i % 20 == 0); }
-        bool on = busy.Active; for (int i = 0; i < 500; i++) busy.Add(i % 50 == 0); bool stays = busy.Active; for (int i = 0; i < 500; i++) busy.Add(i == 9);
-        bool off = !busy.Active; for (int i = 0; i < 500; i++) busy.Add(i % 50 == 0);
-        Check("avisa si hay cortes, sin parpadear", !early && on && stays && off && !busy.Active);
+        var busy = new Congestion(); bool early = false; long ms = 0;
+        for (int i = 0; i < 500; i++) { early |= busy.Active(ms); busy.Add(i % 20 == 0, ms += 10); }
+        bool on = busy.Active(ms); for (int i = 0; i < 500; i++) busy.Add(i % 50 == 0, ms += 10); bool stays = busy.Active(ms); for (int i = 0; i < 500; i++) busy.Add(i == 9, ms += 10);
+        bool off = !busy.Active(ms); for (int i = 0; i < 500; i++) busy.Add(i % 50 == 0, ms += 10);
+        Check("avisa si hay cortes, sin parpadear", !early && on && stays && off && !busy.Active(ms));
+        for (int i = 0; i < 500; i++) busy.Add(i % 20 == 0, ms += 10);
+        bool lit = busy.Active(ms + 4000), gone = !busy.Active(ms + 5000); busy.Add(false, ms += 6000);
+        Check("el aviso de cortes se quita en silencio", lit && gone && !busy.Active(ms));
+
+        Delays();
+        Beat();
+        Check("explica los fallos de sonido", Loopback.Explain(new System.Runtime.InteropServices.COMException("x", unchecked((int)0x80070490))) == L.T("no hay ninguna salida de sonido", "no sound output found")
+            && Loopback.Explain(new System.Runtime.InteropServices.COMException("x", unchecked((int)0x88890008))).Contains("0x88890008"));
+        Check("ajustes: retraso", Settings.Parse(new Settings { Delay = 180 }.ToString()).Delay == 180 && Settings.Parse("gain=4").Delay == 0 && Settings.Parse("delay=9999").Delay == 400 && Settings.Parse("delay=-5").Delay == 0);
 
         q = Settings.Parse("gain=abc\ncutoff=99999\nbasura\ngate=NaN");
         Check("ajustes: archivo dañado", q.Gain == 4f && q.Cutoff == 400 && q.Gate == 0.02f);

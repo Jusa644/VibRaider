@@ -210,7 +210,7 @@ sealed class Drop : ComboBox
 
 sealed class Slide : Control
 {
-    readonly string name, hint; readonly int min, max; readonly Func<string> shown;
+    readonly string name; string hint; readonly int min, max; readonly Func<string> shown;
     int value; bool over, drag;
     public event Action Moved;
 
@@ -222,6 +222,7 @@ sealed class Slide : Control
 
     public int Value { get { return value; } set { this.value = Math.Max(min, Math.Min(max, value)); Invalidate(); AccessibilityNotifyClients(AccessibleEvents.ValueChange, -1); } }
     public string Shown { get { return shown(); } }
+    public string Hint { set { if (hint == value) return; hint = AccessibleDescription = value; Invalidate(); } }
     void Move2(int v) { v = Math.Max(min, Math.Min(max, v)); if (v == value) return; value = v; if (Moved != null) Moved(); Value = v; }
 
     int Knob { get { return Ui.P(16); } }

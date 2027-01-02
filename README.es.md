@@ -43,7 +43,7 @@ Escucha el sonido de Windows, lo convierte en vibración y se la manda al mando.
 
 ## La ventana, parte por parte
 
-<p align="center"><img src="docs/ventana.png" width="760" alt="Ventana de VibRaider con siete números: estado, perfil, audio de, ignorar, probar vibración, barras y gatillos PS5"></p>
+<p align="center"><img src="docs/ventana.png" width="760" alt="Ventana de VibRaider con ocho números: estado, perfil, audio de, ignorar, retraso, probar vibración, barras y gatillos PS5"></p>
 
 | | Parte | Para qué sirve |
 |---|---|---|
@@ -51,9 +51,10 @@ Escucha el sonido de Windows, lo convierte en vibración y se la manda al mando.
 | **2** | Perfil | **General** sirve para cualquier juego. **ARC Raiders** añade pasos suaves, ráfagas más marcadas, explosiones más graves y menos vibración con las voces. Cada perfil recuerda sus propias barras |
 | **3** | Audio de | Qué salida de Windows escucha. Por defecto sigue la que estés usando. Con mezcladores que crean sus propias salidas, como SteelSeries Sonar, elige el canal del juego |
 | **4** | Ignorar | Deja fuera el sonido de un programa, como la música o un chat de voz. Mira sus [límites](#limitaciones) |
-| **5** | Probar vibración | Hace vibrar primero el lado izquierdo y luego el derecho. Sirve para comprobar el mando sin abrir el juego |
-| **6** | Barras | Cambian cómo se siente la vibración. **Restablecer** devuelve las del perfil elegido a su valor inicial |
-| **7** | Gatillos PS5 | Resistencia en L2 y R2, y retroceso en R2 cuando está apretado **y** suena un golpe a la vez. Es experimental: [déjalos apagados al jugar en línea](#juegos-con-anti-cheat) |
+| **5** | Retraso | Hace que la vibración espere un poco, hasta 400 ms, para que coincida con el sonido de unos auriculares Bluetooth. **Calibrar** te ayuda a [encontrar el valor](#auriculares-bluetooth) |
+| **6** | Probar vibración | Hace vibrar primero el lado izquierdo y luego el derecho. Sirve para comprobar el mando sin abrir el juego |
+| **7** | Barras | Cambian cómo se siente la vibración. **Restablecer** devuelve las del perfil elegido a su valor inicial |
+| **8** | Gatillos PS5 | Resistencia en L2 y R2, y retroceso en R2 cuando está apretado **y** suena un golpe a la vez. Es experimental: [déjalos apagados al jugar en línea](#juegos-con-anti-cheat) |
 
 ### Cómo ajustar las barras
 
@@ -66,6 +67,17 @@ Empieza con los valores iniciales y mueve una barra cada vez. El cambio se nota 
 | Ignorar sonidos flojos | El volumen mínimo para que vibre | Vibra todo el rato | Se pierden sonidos suaves, como los pasos |
 | Detalle de golpes | El ataque seco de disparos e impactos (solo DualSense) | Los disparos se sienten blandos | Los golpes son demasiado secos |
 
+### Auriculares Bluetooth
+
+Con auriculares Bluetooth el sonido suele llegar más tarde que la vibración. Para igualarlos:
+
+1. Ponte los auriculares, conecta el mando y pausa la música o el vídeo.
+2. Pulsa **Calibrar**. Suena un «toc» cada segundo y el mando vibra con él.
+3. Mueve la barra: súbela si sientes el golpe antes de oírlo, y bájala si lo sientes después.
+4. Cuando coincidan, pulsa **Parar**. El valor se guarda solo y sirve para los dos perfiles.
+
+Si usas cable o un receptor USB, lo normal es dejarla en 0.
+
 ### Modo oscuro
 
 La ventana usa el tema, claro u oscuro, que tenga Windows al abrirla. En este ejemplo también se ignora Spotify: su música ya no hace vibrar el mando, y el estado del sonido lo indica.
@@ -76,12 +88,13 @@ La ventana usa el tema, claro u oscuro, que tenga Windows al abrirla. En este ej
 
 | Versión | Novedades |
 |---|---|
-| **1.0.3** | Ventana nueva con modo oscuro, opción para ignorar el sonido de un programa, barras propias en cada perfil y prueba por lados |
+| **1.0.4** | Barra de retraso con botón para calibrarla, pensada para auriculares Bluetooth, y seis arreglos |
+| 1.0.3 | Ventana nueva con modo oscuro, opción para ignorar el sonido de un programa, barras propias en cada perfil y prueba por lados |
 | 1.0.2 | Protección de los motores, vibración más suave cuando el Bluetooth se satura y menos consumo en reposo |
 | 1.0.1 | Perfil ARC Raiders (experimental), selector «Audio de» para elegir la salida de sonido y menos retraso en mandos de Xbox |
 | 1.0.0 | Primera versión |
 
-**La 1.0.2 y la 1.0.3 aún no se han probado en un mando real.** La última probada en el juego es la [1.0.1](https://github.com/Jusa644/VibRaider/releases/tag/v1.0.1).
+**La 1.0.4 está probada en ARC Raiders** con un DualSense por Bluetooth. La barra de retraso y su botón solo se han comprobado sin mando.
 
 **[Ver todas las versiones y descargas](../../releases)**
 
@@ -93,7 +106,7 @@ Para actualizar, cierra VibRaider y cambia tu `VibRaider.exe` por el nuevo. Si l
 
 | Mando | Vibración | Gatillos | Estado |
 |---|---|---|---|
-| DualSense por Bluetooth | Háptica estéreo | Sí | Vibración probada en ARC Raiders con la 1.0.1. Gatillos **sin probar** en un mando real |
+| DualSense por Bluetooth | Háptica estéreo | Sí | Vibración probada en ARC Raiders con la 1.0.4. Gatillos **sin probar** en un mando real |
 | DualSense Edge por Bluetooth | Háptica estéreo | Sí | **Sin probar** |
 | Xbox por Bluetooth | Dos motores, grave y agudo | No | **Sin probar** en un mando real |
 | Xbox Series por cable | Dos motores, grave y agudo | No | Vibración probada fuera del juego |
@@ -112,7 +125,8 @@ Hace falta Windows 10 u 11 de 64 bits.
 ## Limitaciones
 
 - El perfil ARC Raiders solo reacciona a lo que suena en Windows. No sabe quién hace un sonido ni dónde está.
-- Con auriculares Bluetooth el sonido llega más tarde que la vibración. Para que coincidan, usa auriculares con cable o con receptor USB.
+- Con auriculares Bluetooth el sonido suele llegar más tarde que la vibración. Puedes [igualarlos](#auriculares-bluetooth) con la barra de retraso, o usar auriculares con cable o con receptor USB.
+- Si hay dos DualSense conectados, solo vibra uno.
 - Escucha todo lo que suena en la salida elegida: la música o un chat de voz también pueden hacer vibrar el mando. Con **Ignorar** puedes dejar fuera un programa.
 - Al usar **Ignorar**, la vibración llega unos 40 ms más tarde y se escuchan todas las salidas de Windows a la vez, así que «Audio de» queda desactivado. Solo se puede ignorar un programa. Está probado en Windows 11; si tu Windows no lo permite, el programa te avisa.
 - Si el juego envía su propia vibración al mando de Xbox o sus propios efectos a los gatillos, compite con el programa. Desactiva uno de los dos.
@@ -158,7 +172,7 @@ Pruebas sin mando:
 Start-Process build\VibRaider.exe -ArgumentList '--autotest','resultado.txt' -Wait
 ```
 
-Prueba con el mando conectado (vibra un segundo y medio y escucha 5):
+Prueba con el mando conectado (vibra un segundo y medio, escucha 5 y activa los gatillos mientras dura):
 
 ```powershell
 Start-Process build\VibRaider.exe -ArgumentList '--diagnostico','resultado.txt' -Wait

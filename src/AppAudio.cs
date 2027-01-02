@@ -80,12 +80,18 @@ static class AppAudio
 
     static bool Same(string a, string b) { return string.Equals(a, b, StringComparison.OrdinalIgnoreCase); }
 
-    public static uint Root(Dictionary<uint, App> all, string name)
+    static bool IsRoot(Dictionary<uint, App> all, uint pid, string name)
     {
+        App a, up; return all.TryGetValue(pid, out a) && Same(a.Name, name) && !(all.TryGetValue(a.Parent, out up) && Same(up.Name, name));
+    }
+
+    public static uint Root(Dictionary<uint, App> all, string name, uint keep)
+    {
+        if (IsRoot(all, keep, name)) return keep;
         uint best = 0; int most = -1;
         foreach (var p in all)
         {
-            App up; if (!Same(p.Value.Name, name) || (all.TryGetValue(p.Value.Parent, out up) && Same(up.Name, name))) continue;
+            if (!IsRoot(all, p.Key, name)) continue;
             int children = 0; foreach (var c in all) if (c.Value.Parent == p.Key) children++;
             if (children > most || (children == most && p.Key < best)) { most = children; best = p.Key; }
         }
@@ -95,7 +101,7 @@ static class AppAudio
     static readonly string[] Openers = { "steam", "EpicGamesLauncher", "XboxPcApp", "GalaxyClient", "EADesktop", "EALauncher", "upc", "UbisoftConnect", "Battle.net", "RiotClientServices", "Playnite.DesktopApp", "explorer", "svchost", "services", "sihost", "RuntimeBroker", "ApplicationFrameHost", "System" };
     static bool In(string[] list, string name) { return Array.Exists(list, delegate(string x) { return Same(x, name); }); }
 
-    public static uint Root(string name) { return name == "" || In(Openers, name) ? 0 : Root(Running(), name); }
+    public static uint Root(string name, uint keep) { return name == "" || In(Openers, name) ? 0 : Root(Running(), name, keep); }
 
     public static string Owner(Dictionary<uint, App> all, uint pid)
     {

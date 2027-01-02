@@ -17,11 +17,15 @@ sealed class MainForm : Form
     readonly Meter meter = new Meter();
     readonly FlatButton test = new FlatButton(true);
     readonly Words heading;
+    readonly Label notice;
+    readonly FlatButton calibrate = new FlatButton(false);
+    readonly Slide delay;
+    Metronome beat;
     readonly List<Action> refresh = new List<Action>();
     readonly NotifyIcon tray = new NotifyIcon();
     readonly Timer timer = new Timer { Interval = 100 };
     string saved, last;
-    int ticks;
+    int ticks, failures;
     bool undoing;
 
     public MainForm(Engine e, Settings cfg, string path)
@@ -30,7 +34,7 @@ sealed class MainForm : Form
         Text = "VibRaider";
         Font = Ui.Normal; BackColor = Ui.Back; ForeColor = Ui.Text;
         AutoScaleMode = AutoScaleMode.None;
-        ClientSize = new Size(Ui.P(752), Ui.P(428));
+        ClientSize = new Size(Ui.P(752), Ui.P(488));
         FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
         Icon = LoadIcon(SystemInformation.IconSize);
@@ -40,8 +44,12 @@ sealed class MainForm : Form
         var v = typeof(MainForm).Assembly.GetName().Version;
         Put(this, new Words("VibRaider", Ui.Title, Ui.Text), 68, 9, 200, 28);
         Put(this, new Words(L.T("Versión ", "Version ") + v.Major + "." + v.Minor + "." + v.Build, Ui.Small, Ui.Muted), 69, 37, 200, 18);
-        test.Text = TestText(-1); test.Click += delegate { engine.Test(); };
+        test.Text = TestText(-1); test.Click += delegate { Test(); };
         Put(this, test, 566, 14, 170, 36);
+
+        notice = new Label { Font = Ui.Small, ForeColor = Ui.Warn, TextAlign = ContentAlignment.MiddleRight, UseMnemonic = false, Visible = false,
+            Text = L.T("No se pueden guardar los ajustes aquí.\nMueve VibRaider a otra carpeta.", "Settings cannot be saved here.\nMove VibRaider to another folder.") };
+        Put(this, notice, 274, 12, 280, 40);
 
         var state = new CardPanel(); Put(this, state, 16, 66, 360, 178);
         Put(state, pad, 16, 10, 276, 46); Put(state, xbox, 16, 58, 276, 46); Put(state, sound, 16, 106, 328, 46); Put(state, meter, 16, 158, 328, 6);
@@ -49,7 +57,7 @@ sealed class MainForm : Form
         Put(state, Switch("DualSense", cfg.DualSense, x => { cfg.DualSense = x; return true; }), 302, 20, 44, 26);
         Put(state, Switch("Xbox", cfg.Xbox, x => { cfg.Xbox = x; return true; }), 302, 68, 44, 26);
 
-        var source = new CardPanel(); Put(this, source, 16, 256, 360, 156);
+        var source = new CardPanel(); Put(this, source, 16, 256, 360, 216);
         Put(source, new Words(L.T("Perfil", "Profile"), Ui.Strong, Ui.Text), 16, 16, 72, 32);
         var group = new Panel { BackColor = Ui.Card, AccessibleName = L.T("Perfil", "Profile") }; Put(source, group, 92, 16, 252, 32);
         var general = new Segment { Text = "General", AccessibleDescription = L.T("Para cualquier juego", "For any game"), Checked = !cfg.Arc }; Put(group, general, 0, 0, 122, 32);
@@ -60,16 +68,22 @@ sealed class MainForm : Form
         var audio = new Drop { AccessibleName = L.T("Audio de", "Audio from") }; Put(source, audio, 92, 60, 252, 32);
         FillAudio(audio, cfg.Audio);
         audio.DropDown += delegate { FillAudio(audio, this.cfg.Audio); };
-        audio.SelectionChangeCommitted += delegate { this.cfg.Audio = ((AudioOutput)audio.SelectedItem).Id; };
+        audio.SelectionChangeCommitted += delegate { Calibrate(false); this.cfg.Audio = ((AudioOutput)audio.SelectedItem).Id; };
 
         Put(source, new Words(L.T("Ignorar", "Ignore"), Ui.Strong, Ui.Text), 16, 104, 76, 32);
         var ignore = new Drop { AccessibleName = L.T("Ignorar", "Ignore") }; Put(source, ignore, 92, 104, 252, 32);
         FillApps(ignore, cfg.Ignore, false);
         ignore.DropDown += delegate { FillApps(ignore, this.cfg.Ignore, true); };
-        ignore.SelectionChangeCommitted += delegate { this.cfg.Ignore = ((AppItem)ignore.SelectedItem).Id; audio.Enabled = this.cfg.Ignore == ""; };
+        ignore.SelectionChangeCommitted += delegate { Calibrate(false); this.cfg.Ignore = ((AppItem)ignore.SelectedItem).Id; audio.Enabled = this.cfg.Ignore == ""; };
         audio.Enabled = cfg.Ignore == "";
 
-        var feel = new CardPanel(); Put(this, feel, 388, 66, 348, 346);
+        delay = Slider(source, 150, L.T("Retraso de la vibración", "Vibration delay"), "",
+            0, 40, () => cfg.Delay / 10, x => cfg.Delay = x * 10, () => cfg.Delay + " ms", 96);
+        calibrate.Click += delegate { Calibrate(beat == null); };
+        Put(source, calibrate, 260, 166, 84, 28);
+        Calibrate(false);
+
+        var feel = new CardPanel(); Put(this, feel, 388, 66, 348, 406);
         heading = new Words("", Ui.Strong, Ui.Muted); Put(feel, heading, 16, 10, 210, 26);
         var reset = new FlatButton(false) { Text = L.T("Restablecer", "Reset") }; Put(feel, reset, 232, 10, 100, 26);
         reset.Click += delegate
@@ -79,17 +93,17 @@ sealed class MainForm : Form
                 Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
             this.cfg.Tune(Settings.Default); ShowSliders();
         };
-        Slider(feel, 46, L.T("Intensidad", "Strength"), L.T("Fuerza general de la vibración", "Overall vibration strength"),
+        Slider(feel, 48, L.T("Intensidad", "Strength"), L.T("Fuerza general de la vibración", "Overall vibration strength"),
             1, 40, () => (int)Math.Round(cfg.Gain * 2), x => cfg.Gain = x / 2f, () => cfg.Gain.ToString("0.#"));
-        Slider(feel, 106, L.T("Frecuencia máxima", "Maximum frequency"), L.T("Más alta: más detalle y más zumbido", "Higher: more detail and more buzz"),
+        Slider(feel, 122, L.T("Frecuencia máxima", "Maximum frequency"), L.T("Más alta: más detalle y más zumbido", "Higher: more detail and more buzz"),
             6, 40, () => cfg.Cutoff / 10, x => cfg.Cutoff = x * 10, () => cfg.Cutoff + " Hz");
-        Slider(feel, 166, L.T("Ignorar sonidos flojos", "Ignore quiet sounds"), L.T("Súbelo si vibra todo el rato", "Raise it if it vibrates all the time"),
+        Slider(feel, 196, L.T("Ignorar sonidos flojos", "Ignore quiet sounds"), L.T("Súbelo si vibra todo el rato", "Raise it if it vibrates all the time"),
             1, 50, () => (int)Math.Round(cfg.Gate * 500), x => cfg.Gate = x / 500f, () => (cfg.Gate * 100).ToString("0.#") + " %");
-        Slider(feel, 226, L.T("Detalle de golpes", "Impact detail"), L.T("Golpe seco de disparos e impactos (solo DualSense)", "Sharp hit of shots and impacts (DualSense only)"),
+        Slider(feel, 270, L.T("Detalle de golpes", "Impact detail"), L.T("Golpe seco de disparos e impactos (solo DualSense)", "Sharp hit of shots and impacts (DualSense only)"),
             0, 30, () => (int)Math.Round(cfg.Detail * 10), x => cfg.Detail = x / 10f, () => cfg.Detail.ToString("0.0"));
-        Put(feel, new Panel { BackColor = Ui.Line }, 16, 290, 316, 1);
-        Put(feel, new Words(L.T("Gatillos PS5", "PS5 triggers"), Ui.Strong, Ui.Text), 16, 297, 250, 20);
-        Put(feel, new Words(L.T("Experimental. Apágalos al jugar en línea", "Experimental. Keep them off in online games"), Ui.Small, Ui.Muted), 16, 317, 266, 18);
+        Put(feel, new Panel { BackColor = Ui.Line }, 16, 342, 316, 1);
+        Put(feel, new Words(L.T("Gatillos PS5", "PS5 triggers"), Ui.Strong, Ui.Text), 16, 353, 250, 20);
+        Put(feel, new Words(L.T("Experimental. Apágalos al jugar en línea", "Experimental. Keep them off in online games"), Ui.Small, Ui.Muted), 16, 373, 266, 18);
         Put(feel, Switch(L.T("Gatillos PS5", "PS5 triggers"), cfg.Triggers, delegate(bool on)
         {
             if (on && MessageBox.Show(this, L.T(
@@ -97,16 +111,15 @@ sealed class MainForm : Form
                 "Trigger effects read how far R2 is pressed, and their vibration can move the trigger while you shoot. Not recommended in online games with anti-cheat.\n\nEnable them?"),
                 Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return false;
             cfg.Triggers = on; return true;
-        }), 290, 304, 44, 26);
+        }), 290, 360, 44, 26);
         ShowSliders();
 
         tray.Icon = LoadIcon(SystemInformation.SmallIconSize); tray.Text = Text;
-        Action open = delegate { Show(); WindowState = FormWindowState.Normal; tray.Visible = false; timer.Start(); Activate(); };
-        tray.DoubleClick += delegate { open(); };
+        tray.DoubleClick += delegate { Open(); };
         tray.ContextMenuStrip = new ContextMenuStrip();
-        tray.ContextMenuStrip.Items.Add(L.T("Abrir VibRaider", "Open VibRaider"), null, delegate { open(); });
+        tray.ContextMenuStrip.Items.Add(L.T("Abrir VibRaider", "Open VibRaider"), null, delegate { Open(); });
         tray.ContextMenuStrip.Items.Add(L.T("Salir", "Exit"), null, delegate { Close(); });
-        Resize += delegate { if (WindowState == FormWindowState.Minimized) { tray.Visible = true; Hide(); timer.Stop(); SaveNow(); } };
+        Resize += delegate { if (WindowState == FormWindowState.Minimized) { tray.Visible = true; Hide(); timer.Stop(); Calibrate(false); SaveNow(); } };
         timer.Tick += delegate
         {
             ShowState();
@@ -114,7 +127,39 @@ sealed class MainForm : Form
         };
         ShowState();
         timer.Start();
-        FormClosed += delegate { timer.Stop(); tray.Dispose(); SaveNow(); engine.Stop(); };
+        FormClosed += delegate(object o, FormClosedEventArgs c)
+        {
+            timer.Stop(); tray.Dispose(); Calibrate(false); SaveNow(); engine.Stop();
+            if (failures > 0 && c.CloseReason == CloseReason.UserClosing) MessageBox.Show(notice.Text, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        };
+    }
+
+    public void Open()
+    {
+        Show(); WindowState = FormWindowState.Normal; tray.Visible = false; timer.Start();
+        TopMost = true; TopMost = false;
+        Activate();
+    }
+
+    void Test() { if (Ready()) engine.Test(); }
+
+    void Calibrate(bool on)
+    {
+        if (on && !Ready()) return;
+        if (beat != null) { beat.Dispose(); beat = null; }
+        if (on) beat = new Metronome(cfg.Ignore == "" ? cfg.Audio : "", 1);
+        calibrate.Text = on ? L.T("Parar", "Stop") : L.T("Calibrar", "Calibrate");
+        delay.Hint = on ? L.T("Muévelo hasta que coincida con el toc", "Move it until it matches the tap") : L.T("Para auriculares Bluetooth", "For Bluetooth headphones");
+    }
+
+    bool Ready()
+    {
+        if (engine.DualSenseOn || engine.XboxOn) return true;
+        MessageBox.Show(this, L.T("Ahora mismo no hay ningún mando que pueda vibrar.", "There is no controller that can vibrate right now.")
+            + "\n\nDualSense: " + engine.DualSenseStatus + "\nXbox: " + engine.XboxStatus + "\n\n"
+            + L.T("Conecta el mando y comprueba que su interruptor está encendido.", "Connect the controller and check that its switch is on."),
+            Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+        return false;
     }
 
     protected override void OnHandleCreated(EventArgs e)
@@ -131,6 +176,11 @@ sealed class MainForm : Form
         xbox.Set(engine.XboxOn ? Light.Good : Light.Off, engine.XboxStatus);
         sound.Set(engine.AudioOn ? Light.Good : Light.Bad, engine.AudioStatus);
         meter.Level = Math.Max(0, Math.Min(100, (int)(engine.Level * 100)));
+        if (beat != null && beat.Ended)
+        {
+            string error = beat.Error; Calibrate(false);
+            if (error != null) MessageBox.Show(this, L.T("No se puede reproducir el toc: ", "The tap cannot be played: ") + error, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
         string t = TestText(engine.TestSide); if (test.Text != t) test.Text = t;
     }
 
@@ -162,8 +212,10 @@ sealed class MainForm : Form
     void SaveNow()
     {
         string now = cfg.ToString();
-        if (now == saved) return;
-        cfg.Save(path); saved = now;
+        bool ok = now == saved || cfg.Save(path);
+        if (ok) saved = now;
+        failures = ok ? 0 : failures + 1;
+        notice.Visible = failures > 1;
     }
 
     static void FillAudio(ComboBox box, string chosen)
@@ -229,10 +281,11 @@ sealed class MainForm : Form
         }
     }
 
-    void Slider(Control parent, int top, string name, string hint, int min, int max, Func<int> get, Action<int> set, Func<string> shown)
+    Slide Slider(Control parent, int top, string name, string hint, int min, int max, Func<int> get, Action<int> set, Func<string> shown, int less = 0)
     {
-        var s = new Slide(name, hint, min, max, shown); Put(parent, s, 16, top, 316, 56);
+        var s = new Slide(name, hint, min, max, shown); Put(parent, s, 16, top, (int)Math.Round(parent.Width / Ui.Scale) - 32 - less, 56);
         s.Moved += delegate { set(s.Value); };
         refresh.Add(delegate { s.Value = get(); });
+        return s;
     }
 }

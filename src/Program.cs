@@ -9,11 +9,41 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("VibRaider")]
 [assembly: AssemblyDescription("Audio-driven vibration for DualSense and Xbox controllers over Bluetooth")]
 [assembly: AssemblyCopyright("MIT License")]
-[assembly: AssemblyVersion("1.0.3.0")]
+[assembly: AssemblyVersion("1.0.4.0")]
 
 static class Program
 {
     const string MutexName = "HapticaDualSenseBT";
+
+    const string ShowName = MutexName + ".Mostrar";
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int pid);
+
+    public static bool ShowOther()
+    {
+        try
+        {
+            EventWaitHandle other;
+            if (!EventWaitHandle.TryOpenExisting(ShowName, out other)) return false;
+            AllowSetForegroundWindow(-1);
+            using (other) return other.Set();
+        }
+        catch (UnauthorizedAccessException) { return false; }
+    }
+
+    public static void RunWindow(MainForm form)
+    {
+        using (var ask = new EventWaitHandle(false, EventResetMode.AutoReset, ShowName))
+        {
+            var wait = ThreadPool.RegisterWaitForSingleObject(ask, delegate
+            {
+                try { form.BeginInvoke(new Action(form.Open)); }
+                catch (InvalidOperationException) { }
+            }, null, -1, false);
+            Application.Run(form);
+            wait.Unregister(null);
+        }
+    }
 
     [STAThread]
     static int Main(string[] args)
@@ -27,7 +57,7 @@ static class Program
             if (!first)
             {
                 if (diag) File.WriteAllText(args[1], "Ya hay otra copia abierta / Another copy is running\r\n");
-                else MessageBox.Show(L.T("Ya hay una copia abierta. Mira junto al reloj de Windows.", "Already running. Check the system tray."));
+                else if (!ShowOther()) MessageBox.Show(L.T("Ya hay una copia abierta. Mira junto al reloj de Windows.", "Already running. Check the system tray."));
                 return 2;
             }
             string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ajustes.txt");
@@ -39,7 +69,7 @@ static class Program
             if (diag) return Diagnose(engine, args[1]);
             Application.EnableVisualStyles();
             using (var g = System.Drawing.Graphics.FromHwnd(IntPtr.Zero)) Ui.Load(g.DpiX / 96.0, Ui.WindowsIsDark());
-            Application.Run(new MainForm(engine, cfg, path));
+            RunWindow(new MainForm(engine, cfg, path));
         }
         return 0;
     }
