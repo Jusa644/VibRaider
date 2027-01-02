@@ -21,8 +21,6 @@ sealed class Biquad
     }
 }
 
-// Detecta ataques: sonidos que suben muy por encima de su nivel medio reciente.
-// Un zumbido o una voz sostenida da 0; un disparo o un golpe, cerca de 1.
 sealed class Attack
 {
     static readonly double FastDecay = Math.Exp(-1 / (0.015 * Processor.InputRate));
@@ -38,8 +36,6 @@ sealed class Attack
     }
 }
 
-// Detector del perfil ARC Raiders. El fondo alcanza al sonido en unos 30 ms: un paso o un
-// disparo llega de golpe y cuenta; una sílaba, el viento o un motor suben despacio y no.
 sealed class Impact
 {
     static readonly double FastDecay = Math.Exp(-1 / (0.020 * Processor.InputRate));
@@ -56,7 +52,6 @@ sealed class Impact
     }
 }
 
-// Butterworth de 4.º orden
 sealed class Filter4
 {
     readonly Biquad a, b;
@@ -66,18 +61,17 @@ sealed class Filter4
 
 sealed class HapticFrame
 {
-    public sbyte[] Samples = new sbyte[DualSense.Frames * 2]; // para el DualSense
+    public sbyte[] Samples = new sbyte[DualSense.Frames * 2];
     public bool Audible;
-    public float Low, High;                                  // 0..1, para los motores de Xbox
-    public float Kick;                                       // 0..1, golpe para el gatillo
+    public float Low, High;
+    public float Kick;
 }
 
-// Convierte audio (float estéreo, 48 kHz) en vibración. No depende del hardware.
 sealed class Processor
 {
     public const int InputRate = 48000, OutputRate = 3000;
     const int Step = InputRate / OutputRate;
-    const double HighLimit = 800, PadLimit = 0.25, XboxLimit = 0.5; // potencia sostenida que permite la protección
+    const double HighLimit = 800, PadLimit = 0.25, XboxLimit = 0.5;
     const int RestAfter = 2 * InputRate;
     const double RumbleHz = 65, RumbleBand = 60;
     static readonly double RumbleRate = 1 - Math.Exp(-1 / (0.080 * InputRate));
@@ -98,7 +92,6 @@ sealed class Processor
 
     public void Process(float[] d, int frames)
     {
-        // Tras un rato en silencio total no hay nada que calcular; los filtros empiezan de cero.
         if (Silent(d, frames))
         {
             if (silence >= RestAfter) { Rest(frames / (double)InputRate); return; }
@@ -123,26 +116,21 @@ sealed class Processor
             peakHigh = Math.Max(peakHigh, hpk);
             frame.Kick = Math.Max(frame.Kick, (float)kick);
             double pk = Math.Max(Math.Abs(l), Math.Abs(r));
-            env = pk > env ? pk : env * 0.9998; // baja a un tercio en ~100 ms
+            env = pk > env ? pk : env * 0.9998;
             double hit = impact.Run(Math.Max(pk, hpk), cfg.Gate * 0.25);
             hold = Math.Max(hit, hold * HoldDecay);
             rumble += (Math.Abs(sub.Run((inL + inR) / 2)) - rumble) * RumbleRate;
             if (++phase < Step) continue;
             phase = 0;
 
-            // Umbral suave: el ambiente de fondo no hace vibrar el mando.
-            // Del resto del sonido solo pasan los ataques: dan el golpe seco sin zumbido.
             double open = Open(env), detail = kick * cfg.Detail, gain = cfg.Gain, extra = 0;
             bool arc = cfg.Arc;
             if (arc)
             {
-                // Pasos: lo flojo sube un poco y lo fuerte baja, para que no suenen todos igual.
                 gain *= Math.Max(0.6, Math.Min(3.5, Math.Pow(Math.Max(impact.Level, 1e-4) / 0.25, -0.4)));
                 detail = hit * cfg.Detail;
-                // Voces y motores: sin golpes ni graves profundos, solo queda una parte.
                 double deep = Math.Min(1, rumble / 0.05);
                 open = Math.Max(open * (0.15 + 0.85 * Math.Max(hold, deep)), hit);
-                // Explosiones: lo más grave casi no se nota en el mando, así que se refuerza a 65 Hz.
                 rumblePhase += 2 * Math.PI * RumbleHz / OutputRate;
                 if (rumblePhase > 2 * Math.PI) rumblePhase -= 2 * Math.PI;
                 extra = Math.Sin(rumblePhase) * Math.Max(0, rumble - 0.04) * cfg.Gain * 1.5;
@@ -191,7 +179,6 @@ sealed class Processor
 
     double Open(double level) { return Math.Max(0, Math.Min(1, level / cfg.Gate - 1)); }
 
-    // Un solo NaN envenenaría los filtros para siempre.
     static double Clean(float x) { return float.IsNaN(x) || float.IsInfinity(x) ? 0 : x; }
 
     public static sbyte Quantize(double x) { return (sbyte)Math.Round(Math.Tanh(x) * 127); }

@@ -2,14 +2,12 @@ using System;
 using System.Globalization;
 using System.IO;
 
-// Textos en español o en inglés según el idioma de Windows.
 static class L
 {
     static readonly bool Es = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "es";
     public static string T(string es, string en) { return Es ? es : en; }
 }
 
-// Las cuatro barras de un perfil.
 struct Tuning { public float Gain, Gate, Detail; public int Cutoff; }
 
 sealed class Settings
@@ -17,10 +15,10 @@ sealed class Settings
     public static readonly Tuning Default = new Tuning { Gain = 4f, Gate = 0.02f, Detail = 1f, Cutoff = 160 };
     public volatile float Gain = 4f, Gate = 0.02f, Detail = 1f;
     public volatile int Cutoff = 160;
-    public volatile bool Arc = false;   // perfil ARC Raiders
-    Tuning other = Default;             // barras del perfil que no se está usando
-    public volatile string Ignore = ""; // programa cuyo sonido no hace vibrar; vacío = ninguno
-    public volatile string Audio = "";  // salida que se escucha; vacío = la predeterminada de Windows
+    public volatile bool Arc = false;
+    Tuning other = Default;
+    public volatile string Ignore = "";
+    public volatile string Audio = "";
     public volatile bool DualSense = true, Xbox = true, Triggers = false;
 
     public static Settings Parse(string text)
@@ -47,7 +45,7 @@ sealed class Settings
                 if (key == "triggers") s.Triggers = b;
             }
         }
-        if (!own) arc = general; // hasta la 1.0.2 los dos perfiles compartían las barras
+        if (!own) arc = general;
         s.Tune(s.Arc ? arc : general); s.other = s.Arc ? general : arc;
         return s;
     }
@@ -63,7 +61,6 @@ sealed class Settings
     Tuning Now { get { return new Tuning { Gain = Gain, Gate = Gate, Detail = Detail, Cutoff = Cutoff }; } }
     public void Tune(Tuning t) { Gain = t.Gain; Gate = t.Gate; Detail = t.Detail; Cutoff = t.Cutoff; }
 
-    // Cambia de perfil; cada uno recuerda sus barras.
     public void Switch(bool arc)
     {
         if (arc == Arc) return;
@@ -93,7 +90,6 @@ sealed class Settings
     {
         try
         {
-            // Primero aparte y luego se cambia: si el PC se apaga a mitad, queda el anterior.
             string fresh = path + ".nuevo";
             File.WriteAllText(fresh, ToString());
             if (File.Exists(path)) File.Replace(fresh, path, null); else File.Move(fresh, path);

@@ -1,5 +1,4 @@
 @echo off
-rem Compila con el compilador de C# incluido en Windows. No hace falta instalar nada.
 setlocal
 cd /d "%~dp0"
 if not exist build mkdir build

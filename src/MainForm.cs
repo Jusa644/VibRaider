@@ -17,25 +17,24 @@ sealed class MainForm : Form
     readonly Meter meter = new Meter();
     readonly FlatButton test = new FlatButton(true);
     readonly Words heading;
-    readonly List<Action> refresh = new List<Action>(); // ponen cada barra en su valor
+    readonly List<Action> refresh = new List<Action>();
     readonly NotifyIcon tray = new NotifyIcon();
     readonly Timer timer = new Timer { Interval = 100 };
-    string saved, last;  // ajustes ya guardados y los del último vistazo
+    string saved, last;
     int ticks;
-    bool undoing;        // true mientras se deshace un interruptor
+    bool undoing;
 
     public MainForm(Engine e, Settings cfg, string path)
     {
         engine = e; this.cfg = cfg; this.path = path; saved = last = cfg.ToString();
         Text = "VibRaider";
         Font = Ui.Normal; BackColor = Ui.Back; ForeColor = Ui.Text;
-        AutoScaleMode = AutoScaleMode.None; // las medidas ya van en Ui.P
+        AutoScaleMode = AutoScaleMode.None;
         ClientSize = new Size(Ui.P(752), Ui.P(428));
         FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
         Icon = LoadIcon(SystemInformation.IconSize);
 
-        // Cabecera
         var logo = new PictureBox { SizeMode = PictureBoxSizeMode.Zoom, Image = Logo(Ui.P(40)) };
         Put(this, logo, 16, 12, 40, 40);
         var v = typeof(MainForm).Assembly.GetName().Version;
@@ -44,14 +43,12 @@ sealed class MainForm : Form
         test.Text = TestText(-1); test.Click += delegate { engine.Test(); };
         Put(this, test, 566, 14, 170, 36);
 
-        // Estado
         var state = new CardPanel(); Put(this, state, 16, 66, 360, 178);
         Put(state, pad, 16, 10, 276, 46); Put(state, xbox, 16, 58, 276, 46); Put(state, sound, 16, 106, 328, 46); Put(state, meter, 16, 158, 328, 6);
         meter.AccessibleName = L.T("Nivel de vibración", "Vibration level");
         Put(state, Switch("DualSense", cfg.DualSense, x => { cfg.DualSense = x; return true; }), 302, 20, 44, 26);
         Put(state, Switch("Xbox", cfg.Xbox, x => { cfg.Xbox = x; return true; }), 302, 68, 44, 26);
 
-        // Perfil y sonido
         var source = new CardPanel(); Put(this, source, 16, 256, 360, 156);
         Put(source, new Words(L.T("Perfil", "Profile"), Ui.Strong, Ui.Text), 16, 16, 72, 32);
         var group = new Panel { BackColor = Ui.Card, AccessibleName = L.T("Perfil", "Profile") }; Put(source, group, 92, 16, 252, 32);
@@ -59,14 +56,12 @@ sealed class MainForm : Form
         var arc = new Segment { Text = "ARC Raiders", Checked = cfg.Arc }; Put(group, arc, 130, 0, 122, 32);
         arc.CheckedChanged += delegate { this.cfg.Switch(arc.Checked); ShowSliders(); };
 
-        // Con mezcladores como SteelSeries Sonar se puede elegir solo el canal del juego.
         Put(source, new Words(L.T("Audio de", "Audio from"), Ui.Strong, Ui.Text), 16, 60, 76, 32);
         var audio = new Drop { AccessibleName = L.T("Audio de", "Audio from") }; Put(source, audio, 92, 60, 252, 32);
         FillAudio(audio, cfg.Audio);
         audio.DropDown += delegate { FillAudio(audio, this.cfg.Audio); };
         audio.SelectionChangeCommitted += delegate { this.cfg.Audio = ((AudioOutput)audio.SelectedItem).Id; };
 
-        // Windows solo sabe quitar un programa escuchando todas las salidas a la vez.
         Put(source, new Words(L.T("Ignorar", "Ignore"), Ui.Strong, Ui.Text), 16, 104, 76, 32);
         var ignore = new Drop { AccessibleName = L.T("Ignorar", "Ignore") }; Put(source, ignore, 92, 104, 252, 32);
         FillApps(ignore, cfg.Ignore, false);
@@ -74,7 +69,6 @@ sealed class MainForm : Form
         ignore.SelectionChangeCommitted += delegate { this.cfg.Ignore = ((AppItem)ignore.SelectedItem).Id; audio.Enabled = this.cfg.Ignore == ""; };
         audio.Enabled = cfg.Ignore == "";
 
-        // Vibración
         var feel = new CardPanel(); Put(this, feel, 388, 66, 348, 346);
         heading = new Words("", Ui.Strong, Ui.Muted); Put(feel, heading, 16, 10, 210, 26);
         var reset = new FlatButton(false) { Text = L.T("Restablecer", "Reset") }; Put(feel, reset, 232, 10, 100, 26);
@@ -127,7 +121,7 @@ sealed class MainForm : Form
     {
         base.OnHandleCreated(e);
         int on = Ui.Dark ? 1 : 0;
-        try { DwmSetWindowAttribute(Handle, 20, ref on, 4); } catch (DllNotFoundException) { } // barra de título oscura
+        try { DwmSetWindowAttribute(Handle, 20, ref on, 4); } catch (DllNotFoundException) { }
     }
 
     void ShowState()
@@ -147,7 +141,6 @@ sealed class MainForm : Form
         c.SetBounds(Ui.P(x), Ui.P(y), Ui.P(w), Math.Max(1, Ui.P(h))); parent.Controls.Add(c);
     }
 
-    // set devuelve false si la persona se arrepiente.
     Toggle Switch(string name, bool value, Func<bool, bool> set)
     {
         var t = new Toggle { Text = name, AccessibleName = name, Checked = value };
@@ -159,7 +152,6 @@ sealed class MainForm : Form
         return t;
     }
 
-    // Guarda cuando los ajustes llevan un par de segundos sin moverse.
     void SaveSoon()
     {
         string now = cfg.ToString();
@@ -180,7 +172,7 @@ sealed class MainForm : Form
         box.Items.Clear();
         box.Items.Add(new AudioOutput { Id = "", Name = L.T("Salida predeterminada de Windows", "Windows default output") });
         try { foreach (var o in Loopback.Outputs()) box.Items.Add(o); }
-        catch (COMException) { } // sin servicio de audio: queda la predeterminada
+        catch (COMException) { }
         int at = 0;
         for (int i = 1; i < box.Items.Count; i++) if (((AudioOutput)box.Items[i]).Id == chosen) at = i;
         if (chosen != "" && at == 0) at = box.Items.Add(new AudioOutput { Id = chosen, Name = L.T("Salida elegida (no conectada)", "Selected output (not connected)") });
@@ -213,7 +205,6 @@ sealed class MainForm : Form
         using (var s = typeof(MainForm).Assembly.GetManifestResourceStream("icono")) return new Icon(s, size);
     }
 
-    // Icon.ToBitmap estropea los tamaños grandes, que dentro del .ico van en PNG: se leen aparte.
     static Image Logo(int size)
     {
         using (var s = typeof(MainForm).Assembly.GetManifestResourceStream("icono")) using (var r = new System.IO.BinaryReader(s))

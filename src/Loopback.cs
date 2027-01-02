@@ -69,11 +69,8 @@ interface IAudioCaptureClient
     void GetNextPacketSize(out uint frames);
 }
 
-// Una salida de sonido de Windows: altavoces, auriculares o un canal de un mezclador.
 sealed class AudioOutput { public string Id, Name; public override string ToString() { return Name; } }
 
-// Escucha una salida de sonido (WASAPI loopback).
-// Siempre en float estéreo a 48 kHz; Windows hace la conversión.
 sealed class Loopback : IDisposable
 {
     const uint LoopbackFlag = 0x00020000, EventFlag = 0x00040000, AutoConvert = 0x80000000, GoodResampler = 0x08000000, Silent = 2;
@@ -100,7 +97,6 @@ sealed class Loopback : IDisposable
         finally { Marshal.ReleaseComObject(d); }
     }
 
-    // Salidas conectadas ahora mismo.
     public static List<AudioOutput> Outputs()
     {
         var list = new List<AudioOutput>();
@@ -108,7 +104,7 @@ sealed class Loopback : IDisposable
         IMMDeviceCollection all = null;
         try
         {
-            en.EnumAudioEndpoints(0, 1, out all); // salidas activas
+            en.EnumAudioEndpoints(0, 1, out all);
             uint n; all.GetCount(out n);
             for (uint i = 0; i < n; i++)
             {
@@ -121,7 +117,6 @@ sealed class Loopback : IDisposable
         return list;
     }
 
-    // Programas con sonido abierto en cualquier salida.
     public static List<uint> Sounding()
     {
         var pids = new List<uint>();
@@ -140,7 +135,7 @@ sealed class Loopback : IDisposable
                     finally { Marshal.ReleaseComObject(s); }
                 }
             }
-            catch (COMException) { } // la salida acaba de desconectarse
+            catch (COMException) { }
             finally { foreach (object o in new object[] { all, m, d }) if (o != null) Marshal.ReleaseComObject(o); }
         }
         return pids;
@@ -151,7 +146,7 @@ sealed class Loopback : IDisposable
     static string NameOf(IMMDevice d)
     {
         IPropertyStore store = null; var v = new PropVariant();
-        var key = new PropertyKey { Group = new Guid("a45c254e-df1c-4efd-8020-67d146a850e0"), Id = 14 }; // nombre visible
+        var key = new PropertyKey { Group = new Guid("a45c254e-df1c-4efd-8020-67d146a850e0"), Id = 14 };
         try
         {
             d.OpenPropertyStore(0, out store); store.GetValue(ref key, out v);
@@ -161,7 +156,6 @@ sealed class Loopback : IDisposable
         finally { PropVariantClear(ref v); if (store != null) Marshal.ReleaseComObject(store); }
     }
 
-    // La salida elegida si está conectada; si no, la predeterminada de Windows.
     public static string Choose(string wanted)
     {
         if (string.IsNullOrEmpty(wanted)) return DefaultId();
@@ -169,7 +163,7 @@ sealed class Loopback : IDisposable
         IMMDevice d = null; int state = 0;
         try { en.GetDevice(wanted, out d); d.GetState(out state); }
         catch (COMException) { }
-        catch (ArgumentException) { } // un identificador mal escrito en ajustes.txt
+        catch (ArgumentException) { }
         finally { if (d != null) Marshal.ReleaseComObject(d); Marshal.ReleaseComObject(en); }
         return state == 1 ? wanted : DefaultId();
     }
@@ -196,7 +190,6 @@ sealed class Loopback : IDisposable
         finally { Marshal.ReleaseComObject(dev); }
     }
 
-    // Todas las salidas a la vez, sin el sonido de un programa.
     public Loopback(uint ignored)
     {
         try { client = AppAudio.Without(ignored); Begin(); }
@@ -208,7 +201,7 @@ sealed class Loopback : IDisposable
         IntPtr f = Marshal.AllocHGlobal(18);
         try
         {
-            Marshal.WriteInt16(f, 0, 3);          // WAVE_FORMAT_IEEE_FLOAT
+            Marshal.WriteInt16(f, 0, 3);
             Marshal.WriteInt16(f, 2, 2);
             Marshal.WriteInt32(f, 4, Processor.InputRate);
             Marshal.WriteInt32(f, 8, Processor.InputRate * 8);
@@ -225,14 +218,11 @@ sealed class Loopback : IDisposable
         finally { Marshal.FreeHGlobal(f); }
     }
 
-    // Espera a que Windows avise de que hay sonido. Hasta el primer aviso se consulta cada pocos
-    // ms, porque las versiones antiguas de Windows 10 no avisan; si no suena nada, con más calma.
     public void Wait()
     {
         if (ready.WaitOne(eventsWork ? 20 : idle < 100 ? 2 : 10)) eventsWork = true; else idle++;
     }
 
-    // Devuelve cuántas muestras estéreo hay en data (0 = nada pendiente).
     public int Read(out float[] data)
     {
         data = buffer;

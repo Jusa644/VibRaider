@@ -4,7 +4,6 @@ using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-// Colores, letras y medidas de la ventana. Sigue el tema claro, oscuro o de alto contraste de Windows.
 static class Ui
 {
     public static double Scale = 1;
@@ -75,7 +74,6 @@ static class Ui
     }
 }
 
-// Recuadro con esquinas redondas.
 sealed class CardPanel : Panel
 {
     public CardPanel() { DoubleBuffered = true; BackColor = Ui.Card; }
@@ -86,7 +84,6 @@ sealed class CardPanel : Panel
     }
 }
 
-// Texto sin los márgenes de Label, para que todo empiece en la misma línea.
 sealed class Words : Label
 {
     public Words(string text, Font font, Color color) { Text = text; Font = font; ForeColor = color; UseMnemonic = false; BackColor = Color.Transparent; }
@@ -95,7 +92,6 @@ sealed class Words : Label
 
 enum Light { Off, Good, Warn, Bad }
 
-// Punto de color, nombre y estado. El texto dice lo mismo que el color.
 sealed class StatusRow : Control
 {
     readonly string name; string detail = "", raw = ""; Light light;
@@ -119,12 +115,11 @@ sealed class StatusRow : Control
     protected override void Dispose(bool all) { if (all) tip.Dispose(); base.Dispose(all); }
 }
 
-// Nivel de vibración en directo.
 sealed class Meter : Control
 {
     int level;
     public Meter() { DoubleBuffered = true; SetStyle(ControlStyles.Selectable, false); BackColor = Ui.Card; AccessibleRole = AccessibleRole.ProgressBar; }
-    public int Level { get { return level; } set { if (value == level) return; level = value; Invalidate(); } } // 0..100
+    public int Level { get { return level; } set { if (value == level) return; level = value; Invalidate(); } }
     protected override void OnPaint(PaintEventArgs e)
     {
         Ui.Box(e.Graphics, ClientRectangle, Height / 2f, Ui.Track, Ui.Track);
@@ -132,7 +127,6 @@ sealed class Meter : Control
     }
 }
 
-// Interruptor: una casilla normal con otro dibujo.
 sealed class Toggle : CheckBox
 {
     public Toggle() { AutoSize = false; Size = new Size(Ui.P(44), Ui.P(26)); BackColor = Ui.Card; Cursor = Cursors.Hand; }
@@ -146,7 +140,6 @@ sealed class Toggle : CheckBox
     }
 }
 
-// Botón principal (relleno) o secundario (solo texto).
 sealed class FlatButton : Button
 {
     readonly bool main; bool over, down;
@@ -165,7 +158,6 @@ sealed class FlatButton : Button
     }
 }
 
-// Opción de un grupo: un botón de radio normal con otro dibujo.
 sealed class Segment : RadioButton
 {
     public Segment() { AutoSize = false; BackColor = Ui.Card; Cursor = Cursors.Hand; }
@@ -178,7 +170,6 @@ sealed class Segment : RadioButton
     }
 }
 
-// Lista desplegable normal con otro dibujo.
 sealed class Drop : ComboBox
 {
     public Drop()
@@ -207,7 +198,7 @@ sealed class Drop : ComboBox
     }
     protected override void OnDropDown(EventArgs e)
     {
-        base.OnDropDown(e); // aquí se rellena la lista; después se ensancha hasta el nombre más largo
+        base.OnDropDown(e);
         int w = Width;
         foreach (object o in Items) w = Math.Max(w, TextRenderer.MeasureText(GetItemText(o), Ui.Normal).Width + Ui.P(20));
         DropDownWidth = Math.Min(w, Ui.P(480));
@@ -217,12 +208,11 @@ sealed class Drop : ComboBox
     protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); Invalidate(); }
 }
 
-// Barra con nombre, explicación y valor. Ratón, flechas, Re Pág, Av Pág, Inicio y Fin.
 sealed class Slide : Control
 {
     readonly string name, hint; readonly int min, max; readonly Func<string> shown;
     int value; bool over, drag;
-    public event Action Moved; // solo cuando la mueve la persona
+    public event Action Moved;
 
     public Slide(string name, string hint, int min, int max, Func<string> shown)
     {

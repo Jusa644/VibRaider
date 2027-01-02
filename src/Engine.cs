@@ -3,14 +3,11 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Threading;
 
-// Un hilo escucha el audio y otros dos, uno por tipo de mando, envían la vibración.
-// Así un mando lento o desconectado no frena al otro.
 sealed class Engine
 {
     [DllImport("winmm.dll")] static extern int timeBeginPeriod(int ms);
     [DllImport("winmm.dll")] static extern int timeEndPeriod(int ms);
 
-    // Prioridad de audio de Windows: evita tirones cuando el juego ocupa toda la CPU.
     [DllImport("avrt.dll", CharSet = CharSet.Unicode)]
     static extern IntPtr AvSetMmThreadCharacteristics(string task, ref int index);
     static void AudioPriority() { int i = 0; AvSetMmThreadCharacteristics("Pro Audio", ref i); }
@@ -23,24 +20,24 @@ sealed class Engine
     readonly Stopwatch time = Stopwatch.StartNew();
     readonly object gate = new object();
     readonly FrameQueue queue = new FrameQueue(MaxQueue);
-    readonly Congestion congestion = new Congestion(); // protegido por gate
-    float low, high;              // protegidos por gate
-    long frameAt = -1000;         // protegido por gate
-    int frameCount;               // protegido por gate
+    readonly Congestion congestion = new Congestion();
+    float low, high;
+    long frameAt = -1000;
+    int frameCount;
     long testUntil;
-    float kick;                   // protegido por gate
-    long kickAt = -1000;          // protegido por gate
+    float kick;
+    long kickAt = -1000;
     volatile bool stop;
     Thread[] threads;
     Timer watch;
-    volatile uint ignoredApp;     // proceso principal del programa ignorado; 0 = ninguno
+    volatile uint ignoredApp;
 
     public volatile string DualSenseStatus = "...", XboxStatus = "...", AudioStatus = "...";
     public volatile string TriggerFeedback = "";
     public volatile int TriggerWrites;
     public volatile float Level;
     public volatile bool DualSenseOn, XboxOn, AudioOn;
-    public volatile float SlowestSend, LongestGap; // diagnóstico, en ms: envío más lento y mayor espera entre bloques de audio
+    public volatile float SlowestSend, LongestGap;
     public volatile int DualSenseSent, DualSenseFailed, DualSenseDropped, XboxSent, XboxFailed;
 
     public bool Congested { get { lock (gate) return congestion.Active; } }
@@ -50,7 +47,6 @@ sealed class Engine
     public void Start()
     {
         timeBeginPeriod(1);
-        // Buscar un programa tarda unos ms: se hace aparte para no frenar el audio.
         watch = new Timer(delegate { string name = cfg.Ignore; if (name != "") ignoredApp = AppAudio.Root(name); }, null, 2000, 2000);
         threads = new[] { new Thread(AudioLoop), new Thread(DualSenseLoop), new Thread(XboxLoop) };
         foreach (var t in threads)
@@ -71,10 +67,9 @@ sealed class Engine
     }
 
     public void Test() { Interlocked.Exchange(ref testUntil, time.ElapsedMilliseconds + TestMs); }
-    // La prueba va por partes: 0 = izquierda, 1 = pausa, 2 = derecha.
     public static int Side(long elapsed) { return elapsed < 700 ? 0 : elapsed < 800 ? 1 : 2; }
     int SideNow { get { return Side(time.ElapsedMilliseconds - Interlocked.Read(ref testUntil) + TestMs); } }
-    public int TestSide { get { return Testing ? SideNow : -1; } } // -1 = no hay prueba en marcha
+    public int TestSide { get { return Testing ? SideNow : -1; } }
     bool Testing { get { return time.ElapsedMilliseconds < Interlocked.Read(ref testUntil); } }
 
     void AudioLoop()
@@ -83,7 +78,7 @@ sealed class Engine
         while (!stop)
         {
             try { Listen(); }
-            catch (Exception e) // sin dispositivo, dispositivo desconectado, etc.
+            catch (Exception e)
             {
                 AudioOn = false;
                 AudioStatus = L.T("reintentando: ", "retrying: ") + e.Message.Trim();
@@ -117,9 +112,8 @@ sealed class Engine
                     low = f.Low; high = f.High; frameAt = time.ElapsedMilliseconds; frameCount++;
                     if (f.Kick > 0.4f) { kick = f.Kick; kickAt = frameAt; }
                     Monitor.PulseAll(gate);
-                    // En silencio se deja de transmitir para no gastar batería.
                     if (!cfg.DualSense || quiet >= QuietFrames) return;
-                    bool cut = queue.Add(f.Samples); // mejor acortar un trozo que acumular retraso
+                    bool cut = queue.Add(f.Samples);
                     if (cut) DualSenseDropped++;
                     congestion.Add(cut);
                 }
@@ -130,7 +124,7 @@ sealed class Engine
                 if (time.ElapsedMilliseconds - check > 1000)
                 {
                     check = time.ElapsedMilliseconds;
-                    if (cfg.Audio != wanted || cfg.Ignore != ignored || ignoredApp != app) return; // cambió algo: reabrir
+                    if (cfg.Audio != wanted || cfg.Ignore != ignored || ignoredApp != app) return;
                     if (!without && Loopback.Choose(wanted) != source.DeviceId) return;
                 }
                 float[] d;
@@ -145,7 +139,7 @@ sealed class Engine
     {
         if (without)
             try { return new Loopback(app); }
-            catch (Exception) { without = false; } // Windows antiguo: mejor escucharlo todo que nada
+            catch (Exception) { without = false; }
         return new Loopback(Loopback.Choose(wanted));
     }
 
@@ -197,7 +191,6 @@ sealed class Engine
             wasTesting = testing;
             if (s == null)
             {
-                // En silencio no se envía nada, así que hay que mirar si el mando se apagó.
                 if (time.ElapsedMilliseconds - presentAt < PresentMs) continue;
                 presentAt = time.ElapsedMilliseconds;
                 if (!pad.Present) { pad.Dispose(); pad = null; }
@@ -231,8 +224,6 @@ sealed class Engine
         pad.Dispose();
     }
 
-    // Estados: 0 = sin tocar, 1 = resistencia en reposo, 2..9 = retroceso de fuerza 1..8.
-    // El retroceso exige gatillo apretado Y golpe en el sonido: una explosión lejana no lo activa.
     void UpdateTriggers(DualSense pad, ref int state)
     {
         int want = 0;
@@ -272,7 +263,7 @@ sealed class Engine
                 probeAt = 0;
                 Thread.Sleep(100); continue;
             }
-            if (now >= probeAt) // consultar ranuras vacías es lento: solo cada 2 s
+            if (now >= probeAt)
             {
                 probeAt = now + 2000;
                 int real = 0, fake = 0;
@@ -292,12 +283,10 @@ sealed class Engine
             if (Testing) { int side = SideNow; l = side == 0 ? 0.7f : 0; h = side == 2 ? 0.7f : 0; Thread.Sleep(XboxFallMs); }
             else lock (gate)
             {
-                // Despierta en cuanto hay sonido nuevo, en vez de mirar cada 20 ms.
                 if (frameCount == seen) Monitor.Wait(gate, XboxFallMs);
                 seen = frameCount;
                 now = time.ElapsedMilliseconds;
                 bool fresh = now - frameAt < StaleMs;
-                // Caída suave: a los motores les sienta mal encenderse y apagarse cada 10 ms.
                 float decay = (float)Math.Pow(0.75, (now - decayAt) / 20.0);
                 l = Math.Max(fresh ? low : 0, lastLow * decay);
                 h = Math.Max(fresh ? high : 0, lastHigh * decay);
@@ -307,8 +296,6 @@ sealed class Engine
 
             bool active = l > 0 || h > 0;
             bool changed = Math.Abs(l - lastLow) > 0.03f || Math.Abs(h - lastHigh) > 0.03f || (!active && (lastLow > 0 || lastHigh > 0));
-            // Sin vibración propia no se escribe nada, para no apagar la del juego.
-            // Un golpe sale enseguida; las bajadas esperan, para no saturar el Bluetooth.
             bool rise = l > lastLow + 0.03f || h > lastHigh + 0.03f;
             if (changed && now - sentAt < (rise ? XboxRiseMs : XboxFallMs)) changed = false;
             if (changed || (active && now - sentAt > RefreshMs))

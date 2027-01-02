@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 
-// Bloques pendientes de enviar al DualSense. Si el Bluetooth no da abasto hay que acortar:
-// en vez de tirar un trozo, funde los dos bloques vecinos más flojos, sin salto ni hueco.
 sealed class FrameQueue
 {
     const int Quiet = 2;
@@ -14,7 +12,6 @@ sealed class FrameQueue
     public void Clear() { list.Clear(); }
     public sbyte[] Take() { var b = list[0]; list.RemoveAt(0); return b; }
 
-    // Devuelve true si tuvo que acortar algo que se nota.
     public bool Add(sbyte[] block)
     {
         list.Add(block);
@@ -26,7 +23,7 @@ sealed class FrameQueue
             if (e < least) { least = e; at = i; }
         }
         bool silent = least <= 2 * Quiet * Quiet;
-        if (!silent && list.Count <= max) return false; // los trozos mudos se acortan antes, para recuperar retraso
+        if (!silent && list.Count <= max) return false;
         list[at] = Blend(list[at], list[at + 1]);
         list.RemoveAt(at + 1);
         return !silent;

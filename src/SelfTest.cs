@@ -2,7 +2,6 @@ using System;
 using System.IO;
 using System.Text;
 
-// Pruebas que no necesitan mando ni sonido.
 static class SelfTest
 {
     static StringBuilder log;
@@ -14,7 +13,6 @@ static class SelfTest
         if (!ok) failed++;
     }
 
-    // Pasa un tono de 1 s por el procesador y devuelve los picos de la segunda mitad.
     static void Tone(double hz, double amp, bool rightOnly, out float low, out float high, out int left, out int count)
     {
         float lo = 0, hi = 0; int n = 0, l = 0;
@@ -37,7 +35,6 @@ static class SelfTest
         low = lo; high = hi; left = l; count = n;
     }
 
-    // Vibración media (0-127) de un sonido que se repite: fuerza(t) da su volumen en cada instante.
     static double Energy(bool arc, double hz, double period, Func<double, double> volume)
     {
         double sum = 0; int n = 0;
@@ -55,7 +52,6 @@ static class SelfTest
         return Math.Sqrt(sum / n);
     }
 
-    // Un tono fuerte sin parar debe ir bajando; un golpe en medio, salir entero; y al descansar, volver.
     static void Protection()
     {
         double sum = 0, xb = 0; int n = 0, peak = 0;
@@ -74,7 +70,6 @@ static class SelfTest
         bool any = play(10, 0) != 0 || n == 0; play(0.2, 0.3); Check("vuelve a vibrar después de un silencio largo", any && peak > 100);
     }
 
-    // Con el mando recibiendo un 10 % más lento, nada de saltos y los golpes siguen ahí.
     static void Gaps()
     {
         var q = new FrameQueue(4); int cut = 0, longest = 0, jump = 0, last = 0, peaks = 0; double owed = 0;

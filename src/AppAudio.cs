@@ -44,8 +44,6 @@ interface IActivateAudioInterfaceCompletionHandler { void ActivateCompleted(IAct
 [ComImport, Guid("94EA2B94-E9CC-49E0-C0FF-EE64CA8F5B90"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 interface IAgileObject { }
 
-// Programas que suenan y cómo escuchar Windows sin uno de ellos.
-// Solo usa la lista de programas abiertos de Windows: no abre ningún proceso.
 static class AppAudio
 {
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
@@ -64,7 +62,6 @@ static class AppAudio
     [DllImport("mmdevapi.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
     static extern void ActivateAudioInterfaceAsync(string path, ref Guid iid, IntPtr options, IActivateAudioInterfaceCompletionHandler done, out IActivateAudioInterfaceAsyncOperation op);
 
-    // Los que suelen molestar, para poder elegirlos aunque todavía no suenen.
     static readonly string[] Usual = { "Discord", "Spotify", "chrome", "msedge", "firefox", "brave", "opera", "TeamSpeak", "ts3client_win64", "Telegram", "WhatsApp" };
 
     public static Dictionary<uint, App> Running()
@@ -83,8 +80,6 @@ static class AppAudio
 
     static bool Same(string a, string b) { return string.Equals(a, b, StringComparison.OrdinalIgnoreCase); }
 
-    // Proceso principal de un programa (0 = no está abierto). Discord o un navegador suenan
-    // desde un proceso hijo, y Windows quita el principal con todos sus hijos.
     public static uint Root(Dictionary<uint, App> all, string name)
     {
         uint best = 0; int most = -1;
@@ -97,15 +92,11 @@ static class AppAudio
         return best;
     }
 
-    // Windows quita el programa con todo lo que ese programa abrió. Ignorar Steam o el
-    // Explorador dejaría mudo también al juego, así que esos no se pueden elegir.
     static readonly string[] Openers = { "steam", "EpicGamesLauncher", "XboxPcApp", "GalaxyClient", "EADesktop", "EALauncher", "upc", "UbisoftConnect", "Battle.net", "RiotClientServices", "Playnite.DesktopApp", "explorer", "svchost", "services", "sihost", "RuntimeBroker", "ApplicationFrameHost", "System" };
     static bool In(string[] list, string name) { return Array.Exists(list, delegate(string x) { return Same(x, name); }); }
 
     public static uint Root(string name) { return name == "" || In(Openers, name) ? 0 : Root(Running(), name); }
 
-    // Programa al que pertenece un proceso que suena; null si no se puede ignorar.
-    // WebView2 es el navegador que otras aplicaciones llevan dentro: cuenta la aplicación.
     public static string Owner(Dictionary<uint, App> all, uint pid)
     {
         App a;
@@ -125,8 +116,6 @@ static class AppAudio
         return new List<string>(names.Keys);
     }
 
-    // Nombre para mostrar. Leerlo del propio programa obligaría a abrir su proceso, así que
-    // los más usados están apuntados aquí y el resto sale con el nombre de su archivo.
     static readonly string[] Friendly =
     {
         "chrome", "Google Chrome", "msedge", "Microsoft Edge", "firefox", "Mozilla Firefox", "brave", "Brave", "opera", "Opera", "vivaldi", "Vivaldi",
@@ -146,16 +135,14 @@ static class AppAudio
         public void ActivateCompleted(IActivateAudioInterfaceAsyncOperation op) { Done.Set(); }
     }
 
-    // Todo lo que suena en Windows menos ese programa y sus hijos.
-    // Necesita Windows 11 o un Windows 10 reciente; si no, lanza una excepción.
     public static IAudioClient Without(uint pid)
     {
         IntPtr p = Marshal.AllocHGlobal(12), v = Marshal.AllocHGlobal(24);
         try
         {
-            Marshal.WriteInt32(p, 0, 1); Marshal.WriteInt32(p, 4, (int)pid); Marshal.WriteInt32(p, 8, 1); // PROCESS_LOOPBACK, EXCLUDE
+            Marshal.WriteInt32(p, 0, 1); Marshal.WriteInt32(p, 4, (int)pid); Marshal.WriteInt32(p, 8, 1);
             for (int i = 0; i < 24; i += 8) Marshal.WriteInt64(v, i, 0);
-            Marshal.WriteInt16(v, 0, 65); Marshal.WriteInt32(v, 8, 12); Marshal.WriteIntPtr(v, 16, p);    // VT_BLOB
+            Marshal.WriteInt16(v, 0, 65); Marshal.WriteInt32(v, 8, 12); Marshal.WriteIntPtr(v, 16, p);
             var done = new Handler(); Guid iid = typeof(IAudioClient).GUID; IActivateAudioInterfaceAsyncOperation op;
             ActivateAudioInterfaceAsync(@"VAD\Process_Loopback", ref iid, v, done, out op);
             if (!done.Done.WaitOne(3000)) throw new TimeoutException();

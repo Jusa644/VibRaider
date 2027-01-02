@@ -13,19 +13,16 @@ using System.Windows.Forms;
 
 static class Program
 {
-    // El mismo nombre que usaba la primera versión: dos copias a la vez se pisarían el mando.
     const string MutexName = "HapticaDualSenseBT";
 
     [STAThread]
     static int Main(string[] args)
     {
-        // --autotest <archivo>: pruebas sin hardware.
         if (args.Length == 2 && args[0] == "--autotest") return SelfTest.Run(args[1]);
 
         bool first;
         using (var mutex = new Mutex(true, MutexName, out first))
         {
-            // --diagnostico <archivo>: vibra 1 s, escucha 5 s y anota el resultado.
             bool diag = args.Length == 2 && args[0] == "--diagnostico";
             if (!first)
             {
