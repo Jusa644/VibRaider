@@ -4,14 +4,14 @@
 
 <img src="logo/portada.gif" width="560" alt="Helmeted character holding a vibrating controller">
 
-# VibRaider
+# VibRaider: ARC Raiders controller vibration over Bluetooth
 
-**Feel the game without the cable.**<br>
-Vibration for DualSense (PS5) and Xbox controllers over Bluetooth on Windows.
+**Feel ARC Raiders on PC without the cable.**<br>
+Vibration for DualSense (PS5) and Xbox controllers on Windows. It also works with other games.
 
 <a href="../../releases/latest"><img src="logo/download.svg" width="340" alt="Free download"></a>
 
-[Usage](#usage) · [The window](#the-window-part-by-part) · [Updates](#updates) · [Compatibility](#compatibility) · [Help](#help-and-support)
+[ARC Raiders](#arc-raiders-controller-not-vibrating-on-pc) · [Usage](#usage) · [The window](#the-window-part-by-part) · [Updates](#updates) · [Compatibility](#compatibility) · [Help](#help-and-support)
 
 </div>
 
@@ -20,6 +20,20 @@ Vibration for DualSense (PS5) and Xbox controllers over Bluetooth on Windows.
 While playing ARC Raiders on PC, I noticed that my DualSense only vibrated when connected by cable. Over Bluetooth there was no vibration at all. I ran into the same thing with my Xbox Series S/X controller.
 
 I couldn't find a native solution in the game, so I decided to make this tool. I'm sharing it for free, with all the code, in case you have the same problem.
+
+## ARC Raiders controller not vibrating on PC?
+
+If you play ARC Raiders with a wireless controller and feel nothing, this is what VibRaider can do:
+
+| Your case | With VibRaider |
+|---|---|
+| DualSense (PS5) over Bluetooth, no vibration | It vibrates with the sound of the game. Tested in ARC Raiders with 1.0.4 |
+| Xbox Series X\|S controller over Bluetooth, no vibration | Supported, but not tested yet on a real controller over Bluetooth |
+| DualSense by cable | You do not need it: the game already uses its own haptics |
+
+Choose the **ARC Raiders** profile for soft footsteps, sharper bursts, deeper explosions and less vibration from voices.
+
+This is an unofficial tool. Before using it, read the section about [games with anti-cheat](#games-with-anti-cheat).
 
 ## What it does
 

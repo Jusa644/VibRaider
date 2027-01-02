@@ -4,14 +4,14 @@
 
 <img src="logo/portada.gif" width="560" alt="Personaje con casco sujetando un mando que vibra">
 
-# VibRaider
+# VibRaider: vibración del mando en ARC Raiders por Bluetooth
 
-**Siente el juego también sin cable.**<br>
-Vibración para DualSense (PS5) y Xbox por Bluetooth en Windows.
+**Siente ARC Raiders en PC también sin cable.**<br>
+Vibración para mandos DualSense (PS5) y Xbox en Windows. También funciona con otros juegos.
 
 <a href="../../releases/latest"><img src="logo/descargar.svg" width="340" alt="Descargar gratis"></a>
 
-[Cómo se usa](#uso) · [La ventana](#la-ventana-parte-por-parte) · [Actualizaciones](#actualizaciones) · [Compatibilidad](#compatibilidad) · [Ayuda](#ayuda-y-apoyo)
+[ARC Raiders](#tu-mando-no-vibra-en-arc-raiders-en-pc) · [Cómo se usa](#uso) · [La ventana](#la-ventana-parte-por-parte) · [Actualizaciones](#actualizaciones) · [Compatibilidad](#compatibilidad) · [Ayuda](#ayuda-y-apoyo)
 
 </div>
 
@@ -20,6 +20,20 @@ Vibración para DualSense (PS5) y Xbox por Bluetooth en Windows.
 Jugando a ARC Raiders en PC me di cuenta de que la vibración del DualSense solo me funcionaba con el mando conectado por cable. Por Bluetooth no vibraba nada. Con el mando de Xbox Series S/X me encontré con lo mismo: ningún tipo de vibración.
 
 Como no encontré una solución nativa en el juego, me animé a crear esta herramienta. La comparto gratis y con todo el código, por si a ti te pasa lo mismo.
+
+## ¿Tu mando no vibra en ARC Raiders en PC?
+
+Si juegas a ARC Raiders con el mando sin cable y no notas nada, esto es lo que puede hacer VibRaider:
+
+| Tu caso | Con VibRaider |
+|---|---|
+| DualSense (PS5) por Bluetooth, sin vibración | Vibra con el sonido del juego. Probado en ARC Raiders con la 1.0.4 |
+| Mando de Xbox Series X\|S por Bluetooth, sin vibración | Es compatible, pero aún no se ha probado en un mando real por Bluetooth |
+| DualSense por cable | No lo necesitas: el juego ya usa su propia háptica |
+
+Elige el perfil **ARC Raiders** para notar pasos suaves, ráfagas más marcadas, explosiones más graves y menos vibración con las voces.
+
+Es una herramienta no oficial. Antes de usarla, lee el apartado sobre [juegos con anti-cheat](#juegos-con-anti-cheat).
 
 ## Qué hace
 
