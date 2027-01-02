@@ -22,6 +22,6 @@ Es la única forma de tener por software la háptica exacta y los gatillos que d
 
 ## Ideas pendientes
 
-- Escuchar solo el sonido del juego (*process loopback* de Windows 10 2004 o posterior), para que la música y los chats no hagan vibrar el mando.
+- Ignorar varios programas a la vez. Desde la 1.0.3 se puede ignorar uno, como la música o un chat de voz.
 - Vibración en los gatillos de Xbox. XInput no la permite.
 - Perfiles por juego.

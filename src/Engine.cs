@@ -16,12 +16,14 @@ sealed class Engine
     static void AudioPriority() { int i = 0; AvSetMmThreadCharacteristics("Pro Audio", ref i); }
 
     const int MaxQueue = 4, XboxRiseMs = 8, XboxFallMs = 20;
-    const int TestMs = 1000, QuietFrames = 10, StaleMs = 60, RefreshMs = 250, KickMs = 90, PressedAt = 90;
+    public const int TestMs = 1500;
+    const int PresentMs = 2000, QuietFrames = 10, StaleMs = 60, RefreshMs = 250, KickMs = 90, PressedAt = 90;
 
     readonly Settings cfg;
     readonly Stopwatch time = Stopwatch.StartNew();
     readonly object gate = new object();
     readonly FrameQueue queue = new FrameQueue(MaxQueue);
+    readonly Congestion congestion = new Congestion(); // protegido por gate
     float low, high;              // protegidos por gate
     long frameAt = -1000;         // protegido por gate
     int frameCount;               // protegido por gate
@@ -30,18 +32,26 @@ sealed class Engine
     long kickAt = -1000;          // protegido por gate
     volatile bool stop;
     Thread[] threads;
+    Timer watch;
+    volatile uint ignoredApp;     // proceso principal del programa ignorado; 0 = ninguno
 
     public volatile string DualSenseStatus = "...", XboxStatus = "...", AudioStatus = "...";
     public volatile string TriggerFeedback = "";
     public volatile int TriggerWrites;
-    public volatile float Level, SlowestSend; // SlowestSend: ms, diagnóstico
+    public volatile float Level;
+    public volatile bool DualSenseOn, XboxOn, AudioOn;
+    public volatile float SlowestSend, LongestGap; // diagnóstico, en ms: envío más lento y mayor espera entre bloques de audio
     public volatile int DualSenseSent, DualSenseFailed, DualSenseDropped, XboxSent, XboxFailed;
+
+    public bool Congested { get { lock (gate) return congestion.Active; } }
 
     public Engine(Settings s) { cfg = s; }
 
     public void Start()
     {
         timeBeginPeriod(1);
+        // Buscar un programa tarda unos ms: se hace aparte para no frenar el audio.
+        watch = new Timer(delegate { string name = cfg.Ignore; if (name != "") ignoredApp = AppAudio.Root(name); }, null, 2000, 2000);
         threads = new[] { new Thread(AudioLoop), new Thread(DualSenseLoop), new Thread(XboxLoop) };
         foreach (var t in threads)
         {
@@ -54,13 +64,17 @@ sealed class Engine
 
     public void Stop()
     {
-        stop = true;
+        stop = true; watch.Dispose();
         lock (gate) Monitor.PulseAll(gate);
         foreach (var t in threads) t.Join(1000);
         timeEndPeriod(1);
     }
 
     public void Test() { Interlocked.Exchange(ref testUntil, time.ElapsedMilliseconds + TestMs); }
+    // La prueba va por partes: 0 = izquierda, 1 = pausa, 2 = derecha.
+    public static int Side(long elapsed) { return elapsed < 700 ? 0 : elapsed < 800 ? 1 : 2; }
+    int SideNow { get { return Side(time.ElapsedMilliseconds - Interlocked.Read(ref testUntil) + TestMs); } }
+    public int TestSide { get { return Testing ? SideNow : -1; } } // -1 = no hay prueba en marcha
     bool Testing { get { return time.ElapsedMilliseconds < Interlocked.Read(ref testUntil); } }
 
     void AudioLoop()
@@ -71,6 +85,7 @@ sealed class Engine
             try { Listen(); }
             catch (Exception e) // sin dispositivo, dispositivo desconectado, etc.
             {
+                AudioOn = false;
                 AudioStatus = L.T("reintentando: ", "retrying: ") + e.Message.Trim();
                 Level = 0;
                 Thread.Sleep(1000);
@@ -80,12 +95,17 @@ sealed class Engine
 
     void Listen()
     {
-        string wanted = cfg.Audio;
-        using (var source = new Loopback(Loopback.Choose(wanted)))
+        string wanted = cfg.Audio, ignored = cfg.Ignore;
+        uint app = ignoredApp = AppAudio.Root(ignored);
+        bool without = app != 0;
+        using (var source = Open(wanted, app, ref without))
         {
-            AudioStatus = wanted == "" ? L.T("escuchando la salida de Windows", "listening to the Windows output")
+            AudioStatus = without ? L.T("todo menos ", "everything except ") + AppAudio.Show(ignored) + L.T(" (vibra 40 ms más tarde)", " (40 ms later)")
+                : app != 0 ? L.T("este Windows no permite ignorar programas", "this Windows cannot ignore apps")
+                : wanted == "" ? L.T("escuchando la salida de Windows", "listening to the Windows output")
                 : source.DeviceId == wanted ? L.T("escuchando la salida elegida", "listening to the selected output")
                 : L.T("la salida elegida no está; escuchando la de Windows", "selected output not found; using the Windows output");
+            AudioOn = true;
             int quiet = QuietFrames;
             var processor = new Processor(cfg, delegate(HapticFrame f)
             {
@@ -93,12 +113,15 @@ sealed class Engine
                 quiet = f.Audible ? 0 : quiet + 1;
                 lock (gate)
                 {
+                    if (quiet == 0 && frameAt > 0) LongestGap = Math.Max(LongestGap, time.ElapsedMilliseconds - frameAt);
                     low = f.Low; high = f.High; frameAt = time.ElapsedMilliseconds; frameCount++;
                     if (f.Kick > 0.4f) { kick = f.Kick; kickAt = frameAt; }
                     Monitor.PulseAll(gate);
                     // En silencio se deja de transmitir para no gastar batería.
                     if (!cfg.DualSense || quiet >= QuietFrames) return;
-                    if (queue.Add(f.Samples)) DualSenseDropped++; // mejor acortar un trozo que acumular retraso
+                    bool cut = queue.Add(f.Samples); // mejor acortar un trozo que acumular retraso
+                    if (cut) DualSenseDropped++;
+                    congestion.Add(cut);
                 }
             });
             long check = time.ElapsedMilliseconds;
@@ -107,7 +130,8 @@ sealed class Engine
                 if (time.ElapsedMilliseconds - check > 1000)
                 {
                     check = time.ElapsedMilliseconds;
-                    if (cfg.Audio != wanted || Loopback.Choose(wanted) != source.DeviceId) return; // cambió la salida: reabrir
+                    if (cfg.Audio != wanted || cfg.Ignore != ignored || ignoredApp != app) return; // cambió algo: reabrir
+                    if (!without && Loopback.Choose(wanted) != source.DeviceId) return;
                 }
                 float[] d;
                 int n = source.Read(out d);
@@ -117,15 +141,25 @@ sealed class Engine
         }
     }
 
+    static Loopback Open(string wanted, uint app, ref bool without)
+    {
+        if (without)
+            try { return new Loopback(app); }
+            catch (Exception) { without = false; } // Windows antiguo: mejor escucharlo todo que nada
+        return new Loopback(Loopback.Choose(wanted));
+    }
+
     void DualSenseLoop()
     {
         AudioPriority();
         DualSense pad = null;
         double phase = 0;
         bool wasTesting = false;
+        long presentAt = 0;
         int triggers = 0;
         while (!stop)
         {
+            DualSenseOn = pad != null && cfg.DualSense;
             if (!cfg.DualSense)
             {
                 if (pad != null) { Release(pad, triggers); pad = null; triggers = 0; }
@@ -135,7 +169,7 @@ sealed class Engine
             if (pad == null)
             {
                 string st; pad = DualSense.Open(out st); DualSenseStatus = st;
-                lock (gate) queue.Clear();
+                lock (gate) { queue.Clear(); congestion.Reset(); }
                 if (pad == null) { Thread.Sleep(1000); continue; }
                 triggers = 0;
             }
@@ -147,11 +181,11 @@ sealed class Engine
             sbyte[] s = null;
             if (testing)
             {
-                s = new sbyte[DualSense.Frames * 2];
+                s = new sbyte[DualSense.Frames * 2]; int side = SideNow;
                 for (int i = 0; i < DualSense.Frames; i++)
                 {
                     phase += 2 * Math.PI * 80 / Processor.OutputRate;
-                    s[i * 2] = s[i * 2 + 1] = (sbyte)(Math.Sin(phase) * 100);
+                    if (side != 1) s[i * 2 + side / 2] = (sbyte)(Math.Sin(phase) * 100);
                 }
             }
             else if (wasTesting) s = new sbyte[DualSense.Frames * 2];
@@ -161,7 +195,14 @@ sealed class Engine
                 if (queue.Count > 0) s = queue.Take();
             }
             wasTesting = testing;
-            if (s == null) continue;
+            if (s == null)
+            {
+                // En silencio no se envía nada, así que hay que mirar si el mando se apagó.
+                if (time.ElapsedMilliseconds - presentAt < PresentMs) continue;
+                presentAt = time.ElapsedMilliseconds;
+                if (!pad.Present) { pad.Dispose(); pad = null; }
+                continue;
+            }
 
             double before = time.Elapsed.TotalMilliseconds;
             bool sent = pad.Send(s);
@@ -227,7 +268,7 @@ sealed class Engine
             if (!cfg.Xbox)
             {
                 if (lastLow > 0 || lastHigh > 0) { SetAll(kind, 0, 0); lastLow = lastHigh = 0; }
-                XboxStatus = L.T("desactivado", "disabled");
+                XboxStatus = L.T("desactivado", "disabled"); XboxOn = false;
                 probeAt = 0;
                 Thread.Sleep(100); continue;
             }
@@ -241,13 +282,14 @@ sealed class Engine
                     if (kind[i] == Xbox.Kind.Real) real++;
                     if (kind[i] == Xbox.Kind.Virtual) fake++;
                 }
+                XboxOn = real > 0;
                 XboxStatus = real > 0 ? L.T("conectado", "connected") + (real > 1 ? " (" + real + ")" : "")
-                    : fake > 0 ? L.T("solo hay un mando virtual o de Xbox 360: ignorado", "only a virtual or Xbox 360 pad: ignored")
+                    : fake > 0 ? L.T("mando virtual o de Xbox 360: se ignora", "virtual or Xbox 360 pad: ignored")
                     : L.T("no conectado", "not connected");
             }
 
             float l, h;
-            if (Testing) { l = 0.7f; h = 0.7f; Thread.Sleep(XboxFallMs); }
+            if (Testing) { int side = SideNow; l = side == 0 ? 0.7f : 0; h = side == 2 ? 0.7f : 0; Thread.Sleep(XboxFallMs); }
             else lock (gate)
             {
                 // Despierta en cuanto hay sonido nuevo, en vez de mirar cada 20 ms.

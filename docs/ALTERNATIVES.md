@@ -22,6 +22,6 @@ It is the only software way to get the exact haptics and trigger effects chosen 
 
 ## Ideas for later
 
-- Listen only to the game's audio (process loopback, Windows 10 2004 or later), so music and voice chat do not cause vibration.
+- Ignore several programs at once. Since 1.0.3 you can ignore one, such as music or voice chat.
 - Vibration in the Xbox triggers. XInput does not support it.
 - Per-game profiles.

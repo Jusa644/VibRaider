@@ -36,14 +36,15 @@ It listens to the Windows audio output, turns it into vibration and sends it to 
 
 1. Connect the controller over Bluetooth.
 2. [Download](../../releases/latest) and open `VibRaider.exe`. You can also [build it yourself](#build).
-3. Click **Test vibration** and adjust to taste. When minimized, it stays in the system tray.
+3. Click **Test vibration**: the left side vibrates first, then the right. Then adjust to taste. When minimized, it stays in the system tray.
 
 The program is in Spanish if Windows is in Spanish, and in English otherwise.
 
 | Control | What it does |
 |---|---|
-| Profile | General works with any game. ARC Raiders adds soft footsteps, sharper bursts, deeper explosions and less voice vibration |
+| Profile | General works with any game. ARC Raiders adds soft footsteps, sharper bursts, deeper explosions and less voice vibration. Each profile remembers its own sliders, and **Reset** returns them to their initial values |
 | Audio from | Which Windows output it listens to. By default it follows the one you are using. With mixers that create their own outputs, such as SteelSeries Sonar, choose the game channel |
+| Ignore | Leaves out the sound of one program, such as music or voice chat. See its [limits](#limitations) |
 | Strength | Overall intensity |
 | Maximum frequency | Highest frequency that vibrates continuously |
 | Ignore quiet sounds | Raise it if the controller vibrates all the time |
@@ -58,9 +59,12 @@ Recoil only happens when R2 is pressed **and** an impact is heard at the same ti
 
 | Version | What's new |
 |---|---|
-| **1.0.2** | Motor protection, smoother vibration when Bluetooth is saturated, and lower CPU use when idle. **Not yet tried on a real controller** |
+| **1.0.3** | New window with dark mode, option to ignore the sound of one program, separate sliders for each profile, and a left/right test |
+| 1.0.2 | Motor protection, smoother vibration when Bluetooth is saturated, and lower CPU use when idle |
 | 1.0.1 | ARC Raiders profile (experimental), "Audio from" selector to choose the sound output, and lower latency on Xbox controllers |
 | 1.0.0 | First version |
+
+**1.0.2 and 1.0.3 have not been tried on a real controller yet.** The last version tested in the game is [1.0.1](https://github.com/Jusa644/VibRaider/releases/tag/v1.0.1).
 
 **[See all versions and downloads](../../releases)**
 
@@ -92,7 +96,8 @@ Do you have a controller from another brand? [Open an issue](https://github.com/
 
 - The ARC Raiders profile only reacts to what Windows is playing. It does not know who makes a sound or where they are.
 - With Bluetooth headphones, sound arrives later than vibration. To keep them together, use wired headphones or a USB dongle.
-- It listens to everything that plays on the selected output, so music or voice chat can also make the controller vibrate.
+- It listens to everything that plays on the selected output, so music or voice chat can also make the controller vibrate. Use **Ignore** to leave one program out.
+- With **Ignore**, vibration arrives about 40 ms later and every Windows output is heard at once, so "Audio from" is disabled. Only one program can be ignored. It has been tested on Windows 11; if your Windows does not support it, the program tells you.
 - If the game sends its own vibration to the Xbox controller or its own trigger effects, it competes with this program. Disable one of them.
 - If vibration stays very strong for many seconds in a row, the program slowly eases it off to look after the motors. It reduces strain but cannot rule out wear.
 - Bluetooth headphones and a busy 2.4 GHz Wi-Fi can compete with the controller for the signal and cause small gaps.
@@ -110,6 +115,7 @@ What it does and does not do:
 | Installs drivers or needs administrator rights | No | No |
 | Creates virtual controllers or simulates buttons | No | No |
 | Connects to the internet | No | No |
+| Looks at the names of running programs | Only if you use "Ignore" | Only if you use "Ignore" |
 | Reads what you press on the DualSense | No | Yes, to know how far R2 is pressed |
 | Can affect how you press the trigger | No | Yes, the trigger vibrates and resists |
 
@@ -121,7 +127,7 @@ Something not working, got an idea, or tested it with another controller or game
 
 - Your controller and whether it is connected over Bluetooth.
 - The game.
-- The first three lines shown in the program.
+- What the program shows under DualSense, Xbox and Sound.
 
 You can also support the project with a star, by sharing it or by contributing code.
 
@@ -135,7 +141,7 @@ Tests without a controller:
 Start-Process build\VibRaider.exe -ArgumentList '--autotest','resultado.txt' -Wait
 ```
 
-Test with the controller connected (vibrates for 1 second and listens for 5):
+Test with the controller connected (vibrates for a second and a half and listens for 5):
 
 ```powershell
 Start-Process build\VibRaider.exe -ArgumentList '--diagnostico','resultado.txt' -Wait

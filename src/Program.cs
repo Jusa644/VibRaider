@@ -9,7 +9,7 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("VibRaider")]
 [assembly: AssemblyDescription("Audio-driven vibration for DualSense and Xbox controllers over Bluetooth")]
 [assembly: AssemblyCopyright("MIT License")]
-[assembly: AssemblyVersion("1.0.2.0")]
+[assembly: AssemblyVersion("1.0.3.0")]
 
 static class Program
 {
@@ -41,6 +41,7 @@ static class Program
             engine.Start();
             if (diag) return Diagnose(engine, args[1]);
             Application.EnableVisualStyles();
+            using (var g = System.Drawing.Graphics.FromHwnd(IntPtr.Zero)) Ui.Load(g.DpiX / 96.0, Ui.WindowsIsDark());
             Application.Run(new MainForm(engine, cfg, path));
         }
         return 0;
@@ -49,7 +50,7 @@ static class Program
     static int Diagnose(Engine e, string file)
     {
         Thread.Sleep(500);
-        e.Test(); Thread.Sleep(1500);
+        e.Test(); Thread.Sleep(Engine.TestMs + 500);
         int ds = e.DualSenseSent, xb = e.XboxSent;
         float max = 0;
         for (int i = 0; i < 100; i++) { max = Math.Max(max, e.Level); Thread.Sleep(50); }

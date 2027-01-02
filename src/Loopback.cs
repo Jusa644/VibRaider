@@ -84,7 +84,7 @@ sealed class Loopback : IDisposable
     readonly AutoResetEvent ready = new AutoResetEvent(false);
     bool eventsWork;
     int idle;
-    public readonly string DeviceId;
+    public readonly string DeviceId = "";
 
     static IMMDevice Default()
     {
@@ -119,6 +119,31 @@ sealed class Loopback : IDisposable
         }
         finally { if (all != null) Marshal.ReleaseComObject(all); Marshal.ReleaseComObject(en); }
         return list;
+    }
+
+    // Programas con sonido abierto en cualquier salida.
+    public static List<uint> Sounding()
+    {
+        var pids = new List<uint>();
+        foreach (var output in Outputs())
+        {
+            IMMDevice d = null; object m = null; IAudioSessionEnumerator all = null;
+            try
+            {
+                d = Find(output.Id); Guid iid = typeof(IAudioSessionManager2).GUID;
+                d.Activate(ref iid, 23, IntPtr.Zero, out m); ((IAudioSessionManager2)m).GetSessionEnumerator(out all);
+                int n; all.GetCount(out n);
+                for (int i = 0; i < n; i++)
+                {
+                    object s; all.GetSession(i, out s); uint pid;
+                    try { ((IAudioSessionControl2)s).GetProcessId(out pid); if (!pids.Contains(pid)) pids.Add(pid); }
+                    finally { Marshal.ReleaseComObject(s); }
+                }
+            }
+            catch (COMException) { } // la salida acaba de desconectarse
+            finally { foreach (object o in new object[] { all, m, d }) if (o != null) Marshal.ReleaseComObject(o); }
+        }
+        return pids;
     }
 
     [DllImport("ole32.dll")] static extern int PropVariantClear(ref PropVariant v);
@@ -159,13 +184,30 @@ sealed class Loopback : IDisposable
     public Loopback(string id)
     {
         IMMDevice dev = Find(id);
-        IntPtr f = Marshal.AllocHGlobal(18);
         try
         {
             dev.GetId(out DeviceId);
             object o; Guid iid = typeof(IAudioClient).GUID;
             dev.Activate(ref iid, 23, IntPtr.Zero, out o);
             client = (IAudioClient)o;
+            Begin();
+        }
+        catch { Dispose(); throw; }
+        finally { Marshal.ReleaseComObject(dev); }
+    }
+
+    // Todas las salidas a la vez, sin el sonido de un programa.
+    public Loopback(uint ignored)
+    {
+        try { client = AppAudio.Without(ignored); Begin(); }
+        catch { Dispose(); throw; }
+    }
+
+    void Begin()
+    {
+        IntPtr f = Marshal.AllocHGlobal(18);
+        try
+        {
             Marshal.WriteInt16(f, 0, 3);          // WAVE_FORMAT_IEEE_FLOAT
             Marshal.WriteInt16(f, 2, 2);
             Marshal.WriteInt32(f, 4, Processor.InputRate);
@@ -174,14 +216,13 @@ sealed class Loopback : IDisposable
             Marshal.WriteInt16(f, 14, 32);
             Marshal.WriteInt16(f, 16, 0);
             client.Initialize(0, LoopbackFlag | EventFlag | AutoConvert | GoodResampler, 1000000, 0, f, IntPtr.Zero);
-            iid = typeof(IAudioCaptureClient).GUID;
+            object o; Guid iid = typeof(IAudioCaptureClient).GUID;
             client.GetService(ref iid, out o);
             capture = (IAudioCaptureClient)o;
             client.SetEventHandle(ready.SafeWaitHandle.DangerousGetHandle());
             client.Start();
         }
-        catch { Dispose(); throw; }
-        finally { Marshal.FreeHGlobal(f); Marshal.ReleaseComObject(dev); }
+        finally { Marshal.FreeHGlobal(f); }
     }
 
     // Espera a que Windows avise de que hay sonido. Hasta el primer aviso se consulta cada pocos

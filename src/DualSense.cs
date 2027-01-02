@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Threading;
 using Microsoft.Win32.SafeHandles;
@@ -50,37 +51,51 @@ sealed class DualSense : IDisposable
     public static DualSense Open(out string status)
     {
         status = L.T("no conectado", "not connected");
+        foreach (string path in Paths())
+        {
+            if (!IsDualSense(path)) continue;
+
+            // Solo escritura: sin gatillos, el programa no puede leer lo que pulsas.
+            var h = CreateFile(path, 0x40000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
+            if (h.IsInvalid)
+            {
+                status = L.T("bloqueado por otro programa, error ", "locked by another program, error ") + Marshal.GetLastWin32Error();
+                h.Dispose(); continue;
+            }
+            int length = ReportLengthOf(h, 3);
+            if (length >= ReportLength) // por USB el informe de salida es mucho más corto
+            {
+                status = L.T("conectado por Bluetooth", "connected over Bluetooth");
+                return new DualSense(h, path, length);
+            }
+            if (length > 0) status = L.T("por cable (el juego ya usa su háptica)", "wired (the game uses its own haptics)");
+            h.Dispose();
+        }
+        return null;
+    }
+
+    // Dispositivos HID conectados ahora mismo.
+    public static List<string> Paths()
+    {
+        var list = new List<string>();
         Guid g; HidD_GetHidGuid(out g);
         IntPtr set = SetupDiGetClassDevs(ref g, null, IntPtr.Zero, 0x12); // PRESENT | DEVICEINTERFACE
-        if (set == new IntPtr(-1)) return null;
+        if (set == new IntPtr(-1)) return list;
         try
         {
             for (int i = 0; ; i++)
             {
                 var d = new InterfaceData(); d.Size = Marshal.SizeOf(d);
-                if (!SetupDiEnumDeviceInterfaces(set, IntPtr.Zero, ref g, i, ref d)) return null;
+                if (!SetupDiEnumDeviceInterfaces(set, IntPtr.Zero, ref g, i, ref d)) return list;
                 string path = PathOf(set, ref d);
-                if (path == null || !IsDualSense(path)) continue;
-
-                // Solo escritura: sin gatillos, el programa no puede leer lo que pulsas.
-                var h = CreateFile(path, 0x40000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
-                if (h.IsInvalid)
-                {
-                    status = L.T("bloqueado por otro programa, error ", "locked by another program, error ") + Marshal.GetLastWin32Error();
-                    h.Dispose(); continue;
-                }
-                int length = ReportLengthOf(h, 3);
-                if (length >= ReportLength) // por USB el informe de salida es mucho más corto
-                {
-                    status = L.T("conectado por Bluetooth", "connected over Bluetooth");
-                    return new DualSense(h, path, length);
-                }
-                if (length > 0) status = L.T("por cable (el juego ya usa su háptica)", "wired (the game uses its own haptics)");
-                h.Dispose();
+                if (path != null) list.Add(path);
             }
         }
         finally { SetupDiDestroyDeviceInfoList(set); }
     }
+
+    // ¿Sigue conectado? Solo mira la lista de Windows: no lee el mando ni le envía nada.
+    public bool Present { get { return Paths().Contains(path); } }
 
     static bool IsDualSense(string path)
     {

@@ -36,12 +36,13 @@ Escucha el sonido de Windows, lo convierte en vibración y se la manda al mando.
 
 1. Conecta el mando por Bluetooth.
 2. [Descarga](../../releases/latest) y abre `VibRaider.exe`. También puedes [compilarlo tú](#compilar).
-3. Pulsa **Probar vibración** y ajusta a tu gusto. Al minimizarlo se queda junto al reloj.
+3. Pulsa **Probar vibración**: vibra primero el lado izquierdo y luego el derecho. Después ajusta a tu gusto. Al minimizarlo se queda junto al reloj.
 
 | Control | Qué hace |
 |---|---|
-| Perfil | General sirve para cualquier juego. ARC Raiders añade pasos suaves, ráfagas más marcadas, explosiones más graves y menos vibración con las voces |
+| Perfil | General sirve para cualquier juego. ARC Raiders añade pasos suaves, ráfagas más marcadas, explosiones más graves y menos vibración con las voces. Cada perfil recuerda sus propias barras, y **Restablecer** las devuelve a su valor inicial |
 | Audio de | Qué salida de Windows escucha. Por defecto sigue la que estés usando. Con mezcladores que crean sus propias salidas, como SteelSeries Sonar, elige el canal del juego |
+| Ignorar | Deja fuera el sonido de un programa, como la música o un chat de voz. Mira sus [límites](#limitaciones) |
 | Intensidad | Fuerza general |
 | Frecuencia máxima | Hasta qué frecuencia vibra de forma continua |
 | Ignorar sonidos flojos | Súbelo si vibra todo el rato |
@@ -56,9 +57,12 @@ El retroceso solo salta si R2 está apretado **y** suena un golpe a la vez.
 
 | Versión | Novedades |
 |---|---|
-| **1.0.2** | Protección de los motores, vibración más suave cuando el Bluetooth se satura y menos consumo en reposo. **Aún sin probar en un mando real** |
+| **1.0.3** | Ventana nueva con modo oscuro, opción para ignorar el sonido de un programa, barras propias en cada perfil y prueba por lados |
+| 1.0.2 | Protección de los motores, vibración más suave cuando el Bluetooth se satura y menos consumo en reposo |
 | 1.0.1 | Perfil ARC Raiders (experimental), selector «Audio de» para elegir la salida de sonido y menos retraso en mandos de Xbox |
 | 1.0.0 | Primera versión |
+
+**La 1.0.2 y la 1.0.3 aún no se han probado en un mando real.** La última probada en el juego es la [1.0.1](https://github.com/Jusa644/VibRaider/releases/tag/v1.0.1).
 
 **[Ver todas las versiones y descargas](../../releases)**
 
@@ -90,7 +94,8 @@ Hace falta Windows 10 u 11 de 64 bits.
 
 - El perfil ARC Raiders solo reacciona a lo que suena en Windows. No sabe quién hace un sonido ni dónde está.
 - Con auriculares Bluetooth el sonido llega más tarde que la vibración. Para que coincidan, usa auriculares con cable o con receptor USB.
-- Escucha todo lo que suena en la salida elegida: la música o un chat de voz también pueden hacer vibrar el mando.
+- Escucha todo lo que suena en la salida elegida: la música o un chat de voz también pueden hacer vibrar el mando. Con **Ignorar** puedes dejar fuera un programa.
+- Al usar **Ignorar**, la vibración llega unos 40 ms más tarde y se escuchan todas las salidas de Windows a la vez, así que «Audio de» queda desactivado. Solo se puede ignorar un programa. Está probado en Windows 11; si tu Windows no lo permite, el programa te avisa.
 - Si el juego envía su propia vibración al mando de Xbox o sus propios efectos a los gatillos, compite con el programa. Desactiva uno de los dos.
 - Si la vibración es muy fuerte durante muchos segundos seguidos, el programa la baja poco a poco para cuidar los motores. Reduce el esfuerzo, pero no puede descartar el desgaste.
 - Los auriculares Bluetooth y un Wi-Fi de 2,4 GHz muy cargado pueden competir con el mando por la señal y causar pequeños cortes.
@@ -108,6 +113,7 @@ Qué hace y qué no hace:
 | Instala drivers o pide permisos de administrador | No | No |
 | Crea mandos virtuales o simula botones | No | No |
 | Se conecta a internet | No | No |
+| Mira los nombres de los programas abiertos | Solo si usas «Ignorar» | Solo si usas «Ignorar» |
 | Lee lo que pulsas en el DualSense | No | Sí, para saber cuánto aprietas R2 |
 | Puede influir en cómo aprietas el gatillo | No | Sí, el gatillo vibra y ofrece resistencia |
 
@@ -119,7 +125,7 @@ ARC Raiders [analiza los patrones de uso del mando](https://arcraiders.com/news/
 
 - Tu mando y si está conectado por Bluetooth.
 - El juego.
-- Lo que pone en las tres primeras líneas del programa.
+- Lo que pone el programa debajo de DualSense, Xbox y Sonido.
 
 También puedes apoyar el proyecto con una estrella, compartiéndolo o proponiendo mejoras en el código.
 
@@ -133,7 +139,7 @@ Pruebas sin mando:
 Start-Process build\VibRaider.exe -ArgumentList '--autotest','resultado.txt' -Wait
 ```
 
-Prueba con el mando conectado (vibra 1 segundo y escucha 5):
+Prueba con el mando conectado (vibra un segundo y medio y escucha 5):
 
 ```powershell
 Start-Process build\VibRaider.exe -ArgumentList '--diagnostico','resultado.txt' -Wait

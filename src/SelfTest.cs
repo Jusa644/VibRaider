@@ -162,6 +162,37 @@ static class SelfTest
         Check("ajustes: guardar y leer", q.Gain == 7.5f && q.Gate == 0.05f && q.Cutoff == 220 && q.DualSense && !q.Xbox && q.Triggers && q.Detail == 0.5f && q.Arc);
         Check("ajustes: salida de audio elegida", q.Audio == a.Audio && Settings.Parse("gain=4").Audio == "" && Settings.Parse("audio=\r\ngain=4").Audio == "");
         Check("ajustes: los de la 1.0 siguen valiendo", !Settings.Parse("gain=4\ngate=0.02\ncutoff=160\nxbox=False").Arc);
+        q = Settings.Parse("gain=6\ngate=0.03\ncutoff=200\ndetail=2\nprofile=arc");
+        q.Switch(false); bool both = q.Gain == 6 && q.Cutoff == 200; q.Gain = 9; q.Switch(true); both &= q.Gain == 6; q.Tune(Settings.Default);
+        q = Settings.Parse(q.ToString()); both &= q.Arc && q.Gain == 4 && q.Detail == 1; q.Switch(false);
+        Check("ajustes: cada perfil recuerda sus barras", both && !q.Arc && q.Gain == 9 && q.Gate == 0.03f && q.Detail == 2);
+        q.Ignore = "Discord"; Check("ajustes: programa ignorado", Settings.Parse(q.ToString()).Ignore == "Discord" && Settings.Parse("gain=4").Ignore == "");
+
+        var apps = new System.Collections.Generic.Dictionary<uint, AppAudio.App>();
+        apps[5] = new AppAudio.App { Parent = 1, Name = "Discord" }; apps[6] = new AppAudio.App { Parent = 5, Name = "Discord" }; apps[7] = new AppAudio.App { Parent = 5, Name = "discord" }; apps[3] = new AppAudio.App { Parent = 1, Name = "Discord" };
+        Check("encuentra el proceso principal de un programa", AppAudio.Root(apps, "discord") == 5 && AppAudio.Root(apps, "Spotify") == 0);
+        apps[10] = new AppAudio.App { Parent = 1, Name = "steam" }; apps[11] = new AppAudio.App { Parent = 10, Name = "Juego" }; apps[12] = new AppAudio.App { Parent = 10, Name = "steamwebhelper" };
+        apps[20] = new AppAudio.App { Parent = 1, Name = "ms-teams" }; apps[21] = new AppAudio.App { Parent = 20, Name = "msedgewebview2" }; apps[22] = new AppAudio.App { Parent = 21, Name = "msedgewebview2" }; apps[23] = new AppAudio.App { Parent = 99, Name = "msedgewebview2" };
+        Check("ignorar: no ofrece lo que abre juegos", AppAudio.Owner(apps, 10) == null && AppAudio.Owner(apps, 11) == "Juego" && AppAudio.Root("steam") == 0 && AppAudio.Root("explorer") == 0);
+        Check("ignorar: el sonido de una ventana web es de su aplicación", AppAudio.Owner(apps, 22) == "ms-teams" && AppAudio.Owner(apps, 23) == null);
+        Check("ignorar: nombres normales", AppAudio.Show("msedge") == "Microsoft Edge" && AppAudio.Show("otro") == "otro");
+        Check("la prueba va de izquierda a derecha", Engine.Side(0) == 0 && Engine.Side(699) == 0 && Engine.Side(750) == 1 && Engine.Side(800) == 2 && Engine.Side(Engine.TestMs) == 2);
+        string dir = Path.Combine(Path.GetTempPath(), "vibraider-" + Guid.NewGuid().ToString("N")), set = Path.Combine(dir, "ajustes.txt");
+        Directory.CreateDirectory(dir);
+        try
+        {
+            new Settings { Gain = 3 }.Save(set); new Settings { Gain = 8 }.Save(set);
+            Check("ajustes: se guardan sin dejar restos", Settings.Load(set).Gain == 8 && Directory.GetFiles(dir).Length == 1);
+        }
+        finally { Directory.Delete(dir, true); }
+        Check("lista los programas abiertos", AppAudio.Running().Count > 5);
+
+        var busy = new Congestion(); bool early = false;
+        for (int i = 0; i < 500; i++) { early |= busy.Active; busy.Add(i % 20 == 0); }
+        bool on = busy.Active; for (int i = 0; i < 500; i++) busy.Add(i % 50 == 0); bool stays = busy.Active; for (int i = 0; i < 500; i++) busy.Add(i == 9);
+        bool off = !busy.Active; for (int i = 0; i < 500; i++) busy.Add(i % 50 == 0);
+        Check("avisa si hay cortes, sin parpadear", !early && on && stays && off && !busy.Active);
+
         q = Settings.Parse("gain=abc\ncutoff=99999\nbasura\ngate=NaN");
         Check("ajustes: archivo dañado", q.Gain == 4f && q.Cutoff == 400 && q.Gate == 0.02f);
 
