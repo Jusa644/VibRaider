@@ -11,7 +11,7 @@ Vibración para DualSense (PS5) y Xbox por Bluetooth en Windows.
 
 <a href="../../releases/latest"><img src="logo/descargar.svg" width="340" alt="Descargar gratis"></a>
 
-[Cómo se usa](#uso) · [Actualizaciones](#actualizaciones) · [Compatibilidad](#compatibilidad) · [Ayuda](#ayuda-y-apoyo)
+[Cómo se usa](#uso) · [La ventana](#la-ventana-parte-por-parte) · [Actualizaciones](#actualizaciones) · [Compatibilidad](#compatibilidad) · [Ayuda](#ayuda-y-apoyo)
 
 </div>
 
@@ -36,22 +36,41 @@ Escucha el sonido de Windows, lo convierte en vibración y se la manda al mando.
 
 1. Conecta el mando por Bluetooth.
 2. [Descarga](../../releases/latest) y abre `VibRaider.exe`. También puedes [compilarlo tú](#compilar).
-3. Pulsa **Probar vibración**: vibra primero el lado izquierdo y luego el derecho. Después ajusta a tu gusto. Al minimizarlo se queda junto al reloj.
-
-| Control | Qué hace |
-|---|---|
-| Perfil | General sirve para cualquier juego. ARC Raiders añade pasos suaves, ráfagas más marcadas, explosiones más graves y menos vibración con las voces. Cada perfil recuerda sus propias barras, y **Restablecer** las devuelve a su valor inicial |
-| Audio de | Qué salida de Windows escucha. Por defecto sigue la que estés usando. Con mezcladores que crean sus propias salidas, como SteelSeries Sonar, elige el canal del juego |
-| Ignorar | Deja fuera el sonido de un programa, como la música o un chat de voz. Mira sus [límites](#limitaciones) |
-| Intensidad | Fuerza general |
-| Frecuencia máxima | Hasta qué frecuencia vibra de forma continua |
-| Ignorar sonidos flojos | Súbelo si vibra todo el rato |
-| Detalle de golpes | Añade el ataque seco de disparos e impactos (DualSense) |
-| Gatillos PS5 | Resistencia en L2 y R2, y retroceso en R2 al disparar |
-
-El retroceso solo salta si R2 está apretado **y** suena un golpe a la vez.
+3. Pulsa **Probar vibración**: vibra primero el lado izquierdo y luego el derecho. Después [ajusta las barras](#cómo-ajustar-las-barras) a tu gusto.
+4. Minimízalo y juega. Se queda junto al reloj: doble clic para volver a abrirlo, o clic derecho para salir.
 
 > El programa no está firmado, así que Windows puede mostrar un aviso al abrirlo. Si prefieres no fiarte, revisa el código y compílalo tú.
+
+## La ventana, parte por parte
+
+<p align="center"><img src="docs/ventana.png" width="760" alt="Ventana de VibRaider con siete números: estado, perfil, audio de, ignorar, probar vibración, barras y gatillos PS5"></p>
+
+| | Parte | Para qué sirve |
+|---|---|---|
+| **1** | Estado | Te dice si todo va bien. Verde: funciona. Gris: desactivado o sin conectar. Naranja: hay cortes en la vibración. Rojo: falla el sonido. Con los interruptores eliges qué mandos vibran, y la barra de abajo muestra la vibración en directo |
+| **2** | Perfil | **General** sirve para cualquier juego. **ARC Raiders** añade pasos suaves, ráfagas más marcadas, explosiones más graves y menos vibración con las voces. Cada perfil recuerda sus propias barras |
+| **3** | Audio de | Qué salida de Windows escucha. Por defecto sigue la que estés usando. Con mezcladores que crean sus propias salidas, como SteelSeries Sonar, elige el canal del juego |
+| **4** | Ignorar | Deja fuera el sonido de un programa, como la música o un chat de voz. Mira sus [límites](#limitaciones) |
+| **5** | Probar vibración | Hace vibrar primero el lado izquierdo y luego el derecho. Sirve para comprobar el mando sin abrir el juego |
+| **6** | Barras | Cambian cómo se siente la vibración. **Restablecer** devuelve las del perfil elegido a su valor inicial |
+| **7** | Gatillos PS5 | Resistencia en L2 y R2, y retroceso en R2 cuando está apretado **y** suena un golpe a la vez. Es experimental: [déjalos apagados al jugar en línea](#juegos-con-anti-cheat) |
+
+### Cómo ajustar las barras
+
+Empieza con los valores iniciales y mueve una barra cada vez. El cambio se nota al momento y se guarda solo.
+
+| Barra | Qué controla | Súbela si… | Bájala si… |
+|---|---|---|---|
+| Intensidad | La fuerza general | La vibración se siente floja | Resulta molesta |
+| Frecuencia máxima | Hasta qué frecuencia vibra de forma continua | Quieres más detalle | Notas un zumbido |
+| Ignorar sonidos flojos | El volumen mínimo para que vibre | Vibra todo el rato | Se pierden sonidos suaves, como los pasos |
+| Detalle de golpes | El ataque seco de disparos e impactos (solo DualSense) | Los disparos se sienten blandos | Los golpes son demasiado secos |
+
+### Modo oscuro
+
+La ventana usa el tema, claro u oscuro, que tenga Windows al abrirla. En este ejemplo también se ignora Spotify: su música ya no hace vibrar el mando, y el estado del sonido lo indica.
+
+<p align="center"><img src="docs/ventana-oscura.png" width="760" alt="Ventana de VibRaider en modo oscuro, ignorando el sonido de Spotify"></p>
 
 ## Actualizaciones
 

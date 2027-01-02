@@ -11,7 +11,7 @@ Vibration for DualSense (PS5) and Xbox controllers over Bluetooth on Windows.
 
 <a href="../../releases/latest"><img src="logo/download.svg" width="340" alt="Free download"></a>
 
-[Usage](#usage) · [Updates](#updates) · [Compatibility](#compatibility) · [Help](#help-and-support)
+[Usage](#usage) · [The window](#the-window-part-by-part) · [Updates](#updates) · [Compatibility](#compatibility) · [Help](#help-and-support)
 
 </div>
 
@@ -36,24 +36,43 @@ It listens to the Windows audio output, turns it into vibration and sends it to 
 
 1. Connect the controller over Bluetooth.
 2. [Download](../../releases/latest) and open `VibRaider.exe`. You can also [build it yourself](#build).
-3. Click **Test vibration**: the left side vibrates first, then the right. Then adjust to taste. When minimized, it stays in the system tray.
+3. Click **Test vibration**: the left side vibrates first, then the right. Then [adjust the sliders](#how-to-adjust-the-sliders) to taste.
+4. Minimize it and play. It stays in the system tray: double-click to open it again, or right-click to exit.
 
 The program is in Spanish if Windows is in Spanish, and in English otherwise.
 
-| Control | What it does |
-|---|---|
-| Profile | General works with any game. ARC Raiders adds soft footsteps, sharper bursts, deeper explosions and less voice vibration. Each profile remembers its own sliders, and **Reset** returns them to their initial values |
-| Audio from | Which Windows output it listens to. By default it follows the one you are using. With mixers that create their own outputs, such as SteelSeries Sonar, choose the game channel |
-| Ignore | Leaves out the sound of one program, such as music or voice chat. See its [limits](#limitations) |
-| Strength | Overall intensity |
-| Maximum frequency | Highest frequency that vibrates continuously |
-| Ignore quiet sounds | Raise it if the controller vibrates all the time |
-| Impact detail | Adds the sharp attack of shots and impacts (DualSense) |
-| PS5 triggers | Resistance in L2 and R2, and recoil in R2 when shooting |
-
-Recoil only happens when R2 is pressed **and** an impact is heard at the same time.
-
 > The program is not signed, so Windows may show a warning when you open it. If you prefer, review the code and build it yourself.
+
+## The window, part by part
+
+<p align="center"><img src="docs/window.png" width="760" alt="VibRaider window with seven numbers: status, profile, audio from, ignore, test vibration, sliders and PS5 triggers"></p>
+
+| | Part | What it is for |
+|---|---|---|
+| **1** | Status | Shows whether everything is working. Green: working. Gray: disabled or not connected. Orange: there are gaps in the vibration. Red: a sound problem. The switches choose which controllers vibrate, and the bar below shows the vibration live |
+| **2** | Profile | **General** works with any game. **ARC Raiders** adds soft footsteps, sharper bursts, deeper explosions and less voice vibration. Each profile remembers its own sliders |
+| **3** | Audio from | Which Windows output it listens to. By default it follows the one you are using. With mixers that create their own outputs, such as SteelSeries Sonar, choose the game channel |
+| **4** | Ignore | Leaves out the sound of one program, such as music or voice chat. See its [limits](#limitations) |
+| **5** | Test vibration | Vibrates the left side first, then the right. Use it to check the controller without opening the game |
+| **6** | Sliders | Change how the vibration feels. **Reset** returns those of the selected profile to their initial values |
+| **7** | PS5 triggers | Resistance in L2 and R2, and recoil in R2 when it is pressed **and** an impact is heard at the same time. This is experimental: [keep them off when playing online](#games-with-anti-cheat) |
+
+### How to adjust the sliders
+
+Start with the initial values and move one slider at a time. You feel the change right away, and it is saved automatically.
+
+| Slider | What it controls | Raise it if… | Lower it if… |
+|---|---|---|---|
+| Strength | Overall intensity | The vibration feels weak | It becomes annoying |
+| Maximum frequency | Highest frequency that vibrates continuously | You want more detail | You notice a buzz |
+| Ignore quiet sounds | The minimum volume that vibrates | It vibrates all the time | You miss soft sounds, such as footsteps |
+| Impact detail | The sharp attack of shots and impacts (DualSense only) | Shots feel soft | Impacts are too sharp |
+
+### Dark mode
+
+The window uses the light or dark theme that Windows has when you open it. This example also ignores Spotify: its music no longer makes the controller vibrate, and the sound status says so.
+
+<p align="center"><img src="docs/window-dark.png" width="760" alt="VibRaider window in dark mode, ignoring the sound of Spotify"></p>
 
 ## Updates
 
